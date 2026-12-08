@@ -3,6 +3,12 @@ import { useState } from 'react'
 const Statistics = (props) => {
   // worked out from the props on every render, so they never need their own state
   const all = props.good + props.neutral + props.bad
+
+  // no clicks yet: show a message instead of numbers (and avoid dividing by 0)
+  if (all === 0) {
+    return <div>No feedback given</div>
+  }
+
   const average = (props.good - props.bad) / all
   const positive = (props.good * 100) / all
 
