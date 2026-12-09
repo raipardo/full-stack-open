@@ -1,5 +1,14 @@
 import { useState } from 'react'
 
+const Anecdote = (props) => {
+  return (
+    <div>
+      <div>{props.text}</div>
+      <div>has {props.votes} votes</div>
+    </div>
+  )
+}
+
 const App = () => {
   const anecdotes = [
     'If it hurts, do it more often.',
@@ -28,12 +37,18 @@ const App = () => {
     setVotes(copy)
   }
 
+  // worked out from the votes on every render: the position of the highest count
+  // (on a tie, indexOf gives the first one, which the exercise allows)
+  const mostVoted = votes.indexOf(Math.max(...votes))
+
   return (
     <div>
-      <div>{anecdotes[selected]}</div>
-      <div>has {votes[selected]} votes</div>
+      <h1>Anecdote of the day</h1>
+      <Anecdote text={anecdotes[selected]} votes={votes[selected]} />
       <button onClick={vote}>vote</button>
       <button onClick={showRandomAnecdote}>next anecdote</button>
+      <h1>Anecdote with most votes</h1>
+      <Anecdote text={anecdotes[mostVoted]} votes={votes[mostVoted]} />
     </div>
   )
 }
