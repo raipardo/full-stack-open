@@ -13,15 +13,26 @@ const App = () => {
   ]
 
   const [selected, setSelected] = useState(0)
+  // one vote count per anecdote, all starting at 0: votes[i] belongs to anecdotes[i]
+  const [votes, setVotes] = useState(Array(anecdotes.length).fill(0))
 
   // a random whole number from 0 to anecdotes.length - 1, i.e. a valid position in the array
   const showRandomAnecdote = () => {
     setSelected(Math.floor(Math.random() * anecdotes.length))
   }
 
+  // never change state directly: copy the array, change the copy, set the copy
+  const vote = () => {
+    const copy = [...votes]
+    copy[selected] += 1
+    setVotes(copy)
+  }
+
   return (
     <div>
       <div>{anecdotes[selected]}</div>
+      <div>has {votes[selected]} votes</div>
+      <button onClick={vote}>vote</button>
       <button onClick={showRandomAnecdote}>next anecdote</button>
     </div>
   )
