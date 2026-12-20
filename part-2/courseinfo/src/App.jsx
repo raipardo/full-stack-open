@@ -21,11 +21,8 @@ const Content = (props) => {
 }
 
 const Total = (props) => {
-  // go through every part and keep a running sum, so any number of parts works
-  let total = 0
-  props.parts.forEach((part) => {
-    total += part.exercises
-  })
+  // start at 0, then add each part's exercises to the running sum
+  const total = props.parts.reduce((sum, part) => sum + part.exercises, 0)
 
   return (
     <p>
