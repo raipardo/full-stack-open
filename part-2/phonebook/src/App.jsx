@@ -10,6 +10,12 @@ const App = () => {
     // stop the browser from sending the form and reloading the page
     event.preventDefault()
 
+    // compare the names, because two objects are never equal just by content
+    if (persons.some((person) => person.name === newName)) {
+      alert(`${newName} is already added to phonebook`)
+      return
+    }
+
     const personObject = { name: newName }
     setPersons(persons.concat(personObject))
     setNewName('')
