@@ -10,4 +10,9 @@ const create = (newPerson) => {
   return axios.post(baseUrl, newPerson).then((response) => response.data)
 }
 
-export default { getAll, create }
+// "delete" is a reserved word in JavaScript, so this one is called remove
+const remove = (id) => {
+  return axios.delete(`${baseUrl}/${id}`)
+}
+
+export default { getAll, create, remove }

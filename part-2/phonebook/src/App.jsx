@@ -37,6 +37,17 @@ const App = () => {
     })
   }
 
+  const deletePerson = (person) => {
+    if (!window.confirm(`Delete ${person.name} ?`)) {
+      return
+    }
+
+    // keep everyone except the person who was deleted
+    personService.remove(person.id).then(() => {
+      setPersons(persons.filter((p) => p.id !== person.id))
+    })
+  }
+
   const handleNameChange = (event) => {
     setNewName(event.target.value)
   }
@@ -69,7 +80,7 @@ const App = () => {
       />
 
       <h3>Numbers</h3>
-      <Persons persons={personsToShow} />
+      <Persons persons={personsToShow} onDelete={deletePerson} />
     </div>
   )
 }
