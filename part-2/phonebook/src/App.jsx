@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Filter from './components/Filter'
+import Notification from './components/Notification'
 import PersonForm from './components/PersonForm'
 import Persons from './components/Persons'
 import personService from './services/persons'
@@ -9,6 +10,7 @@ const App = () => {
   const [newName, setNewName] = useState('')
   const [newNumber, setNewNumber] = useState('')
   const [filter, setFilter] = useState('')
+  const [notification, setNotification] = useState(null)
 
   // the empty list means: run this only once, after the first draw
   useEffect(() => {
@@ -16,6 +18,14 @@ const App = () => {
       setPersons(initialPersons)
     })
   }, [])
+
+  const showNotification = (message) => {
+    setNotification(message)
+    // take the message away again after 5 seconds
+    setTimeout(() => {
+      setNotification(null)
+    }, 5000)
+  }
 
   const addPerson = (event) => {
     // stop the browser from sending the form and reloading the page
@@ -40,6 +50,7 @@ const App = () => {
               person.id === returnedPerson.id ? returnedPerson : person
             )
           )
+          showNotification(`Changed the number of ${returnedPerson.name}`)
           setNewName('')
           setNewNumber('')
         })
@@ -51,6 +62,7 @@ const App = () => {
     // returnedPerson is the saved person, with the id the server gave it
     personService.create(personObject).then((returnedPerson) => {
       setPersons(persons.concat(returnedPerson))
+      showNotification(`Added ${returnedPerson.name}`)
       setNewName('')
       setNewNumber('')
     })
@@ -87,6 +99,7 @@ const App = () => {
   return (
     <div>
       <h2>Phonebook</h2>
+      <Notification message={notification} />
       <Filter value={filter} onChange={handleFilterChange} />
 
       <h3>Add a new</h3>
