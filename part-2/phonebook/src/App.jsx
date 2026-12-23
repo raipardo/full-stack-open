@@ -19,12 +19,26 @@ const App = () => {
     })
   }, [])
 
-  const showNotification = (message) => {
-    setNotification(message)
+  const showNotification = (message, type) => {
+    setNotification({ message, type })
     // take the message away again after 5 seconds
     setTimeout(() => {
       setNotification(null)
     }, 5000)
+  }
+
+  // runs when changing or deleting a person fails
+  const handleFailure = (person, error) => {
+    // 404 means the server doesn't have this person anymore
+    if (error.response?.status === 404) {
+      showNotification(
+        `Information of ${person.name} has already been removed from server`,
+        'error'
+      )
+      setPersons(persons.filter((p) => p.id !== person.id))
+    } else {
+      showNotification(`Could not save the change to ${person.name}`, 'error')
+    }
   }
 
   const addPerson = (event) => {
@@ -50,22 +64,29 @@ const App = () => {
               person.id === returnedPerson.id ? returnedPerson : person
             )
           )
-          showNotification(`Changed the number of ${returnedPerson.name}`)
+          showNotification(
+            `Changed the number of ${returnedPerson.name}`,
+            'success'
+          )
           setNewName('')
           setNewNumber('')
         })
+        .catch((error) => handleFailure(existingPerson, error))
       return
     }
 
     const personObject = { name: newName, number: newNumber }
 
     // returnedPerson is the saved person, with the id the server gave it
-    personService.create(personObject).then((returnedPerson) => {
-      setPersons(persons.concat(returnedPerson))
-      showNotification(`Added ${returnedPerson.name}`)
-      setNewName('')
-      setNewNumber('')
-    })
+    personService
+      .create(personObject)
+      .then((returnedPerson) => {
+        setPersons(persons.concat(returnedPerson))
+        showNotification(`Added ${returnedPerson.name}`, 'success')
+        setNewName('')
+        setNewNumber('')
+      })
+      .catch(() => showNotification(`Could not add ${newName}`, 'error'))
   }
 
   const deletePerson = (person) => {
@@ -74,9 +95,12 @@ const App = () => {
     }
 
     // keep everyone except the person who was deleted
-    personService.remove(person.id).then(() => {
-      setPersons(persons.filter((p) => p.id !== person.id))
-    })
+    personService
+      .remove(person.id)
+      .then(() => {
+        setPersons(persons.filter((p) => p.id !== person.id))
+      })
+      .catch((error) => handleFailure(person, error))
   }
 
   const handleNameChange = (event) => {
@@ -99,7 +123,7 @@ const App = () => {
   return (
     <div>
       <h2>Phonebook</h2>
-      <Notification message={notification} />
+      <Notification notification={notification} />
       <Filter value={filter} onChange={handleFilterChange} />
 
       <h3>Add a new</h3>
