@@ -27,14 +27,16 @@ const App = () => {
       return
     }
 
-    const personObject = {
-      name: newName,
-      number: newNumber,
-      id: String(persons.length + 1)
-    }
-    setPersons(persons.concat(personObject))
-    setNewName('')
-    setNewNumber('')
+    const personObject = { name: newName, number: newNumber }
+
+    axios
+      .post('http://localhost:3001/persons', personObject)
+      .then((response) => {
+        // response.data is the saved person, with the id the server gave it
+        setPersons(persons.concat(response.data))
+        setNewName('')
+        setNewNumber('')
+      })
   }
 
   const handleNameChange = (event) => {
