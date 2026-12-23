@@ -1,3 +1,5 @@
+import Weather from './Weather'
+
 const Country = (props) => {
   const country = props.country
 
@@ -18,6 +20,10 @@ const Country = (props) => {
         ))}
       </ul>
       <img src={country.flags.png} alt={country.flags.alt} />
+      {/* the key gives every country its own, fresh Weather component */}
+      {country.capitalInfo?.latlng && (
+        <Weather key={country.cca3} country={country} />
+      )}
     </div>
   )
 }
