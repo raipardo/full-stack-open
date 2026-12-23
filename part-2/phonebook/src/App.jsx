@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import axios from 'axios'
 import Filter from './components/Filter'
 import PersonForm from './components/PersonForm'
 import Persons from './components/Persons'
+import personService from './services/persons'
 
 const App = () => {
   const [persons, setPersons] = useState([])
@@ -12,8 +12,8 @@ const App = () => {
 
   // the empty list means: run this only once, after the first draw
   useEffect(() => {
-    axios.get('http://localhost:3001/persons').then((response) => {
-      setPersons(response.data)
+    personService.getAll().then((initialPersons) => {
+      setPersons(initialPersons)
     })
   }, [])
 
@@ -29,14 +29,12 @@ const App = () => {
 
     const personObject = { name: newName, number: newNumber }
 
-    axios
-      .post('http://localhost:3001/persons', personObject)
-      .then((response) => {
-        // response.data is the saved person, with the id the server gave it
-        setPersons(persons.concat(response.data))
-        setNewName('')
-        setNewNumber('')
-      })
+    // returnedPerson is the saved person, with the id the server gave it
+    personService.create(personObject).then((returnedPerson) => {
+      setPersons(persons.concat(returnedPerson))
+      setNewName('')
+      setNewNumber('')
+    })
   }
 
   const handleNameChange = (event) => {
