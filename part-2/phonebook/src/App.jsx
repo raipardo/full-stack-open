@@ -22,8 +22,27 @@ const App = () => {
     event.preventDefault()
 
     // compare the names, because two objects are never equal just by content
-    if (persons.some((person) => person.name === newName)) {
-      alert(`${newName} is already added to phonebook`)
+    const existingPerson = persons.find((person) => person.name === newName)
+
+    if (existingPerson) {
+      const question = `${newName} is already added to phonebook, replace the old number with a new one?`
+      if (!window.confirm(question)) {
+        return
+      }
+
+      // PUT replaces the whole person, so copy everything and change the number
+      const changedPerson = { ...existingPerson, number: newNumber }
+      personService
+        .update(existingPerson.id, changedPerson)
+        .then((returnedPerson) => {
+          setPersons(
+            persons.map((person) =>
+              person.id === returnedPerson.id ? returnedPerson : person
+            )
+          )
+          setNewName('')
+          setNewNumber('')
+        })
       return
     }
 
