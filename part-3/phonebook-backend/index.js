@@ -1,3 +1,4 @@
+const cors = require('cors')
 const express = require('express')
 const morgan = require('morgan')
 
@@ -11,6 +12,9 @@ morgan.token('body', (request) => JSON.stringify(request.body))
 app.use(
   morgan(':method :url :status :res[content-length] - :response-time ms :body')
 )
+
+// lets the frontend, which runs on another port, read our answers
+app.use(cors())
 
 // reads the JSON that is sent to us and puts it in request.body
 app.use(express.json())
