@@ -1,0 +1,8 @@
+# put a real id from GET /api/persons at the end of the address
+PUT http://localhost:3001/api/persons/000000000000000000000000
+Content-Type: application/json
+
+{
+  "name": "Ada Lovelace",
+  "number": "040-1231236"
+}

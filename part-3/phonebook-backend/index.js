@@ -99,6 +99,30 @@ app.post('/api/persons', (request, response, next) => {
     .catch((error) => next(error))
 })
 
+app.put('/api/persons/:id', (request, response, next) => {
+  const { number } = request.body ?? {}
+
+  if (!number) {
+    return response.status(400).json({ error: 'number is missing' })
+  }
+
+  Person.findById(request.params.id)
+    .then((person) => {
+      // someone else may have deleted this person already
+      if (!person) {
+        return response.status(404).end()
+      }
+
+      person.number = number
+
+      // this return lets the catch below see errors from save too
+      return person.save().then((updatedPerson) => {
+        response.json(updatedPerson)
+      })
+    })
+    .catch((error) => next(error))
+})
+
 app.get('/info', (request, response) => {
   // created here, so it is the time of this request
   const time = new Date()
