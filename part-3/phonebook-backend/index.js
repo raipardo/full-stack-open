@@ -3,8 +3,14 @@ const morgan = require('morgan')
 
 const app = express()
 
+// our own token: the data that was sent with the request
+morgan.token('body', (request) => JSON.stringify(request.body))
+
 // logs every request, so it has to come before everything else
-app.use(morgan('tiny'))
+// this is the tiny format with :body added at the end
+app.use(
+  morgan(':method :url :status :res[content-length] - :response-time ms :body')
+)
 
 // reads the JSON that is sent to us and puts it in request.body
 app.use(express.json())
