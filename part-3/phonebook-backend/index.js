@@ -1,6 +1,10 @@
 const express = require('express')
+const morgan = require('morgan')
 
 const app = express()
+
+// logs every request, so it has to come before everything else
+app.use(morgan('tiny'))
 
 // reads the JSON that is sent to us and puts it in request.body
 app.use(express.json())
