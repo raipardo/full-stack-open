@@ -1,5 +1,8 @@
+// reads .env, so it has to come before the Person module that needs it
+require('dotenv').config()
 const express = require('express')
 const morgan = require('morgan')
+const Person = require('./models/person')
 
 const app = express()
 
@@ -41,8 +44,12 @@ let persons = [
   }
 ]
 
-app.get('/api/persons', (request, response) => {
-  response.json(persons)
+app.get('/api/persons', (request, response, next) => {
+  Person.find({})
+    .then((people) => {
+      response.json(people)
+    })
+    .catch((error) => next(error))
 })
 
 app.get('/api/persons/:id', (request, response) => {
