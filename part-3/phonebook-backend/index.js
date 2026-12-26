@@ -109,6 +109,21 @@ app.get('/info', (request, response) => {
   `)
 })
 
+// four parameters tell Express that this one is for errors
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'CastError') {
+    return response.status(400).json({ error: 'malformatted id' })
+  }
+
+  // we don't know this error, so Express answers like before
+  next(error)
+}
+
+// has to be the last app.use, after all the routes
+app.use(errorHandler)
+
 // a hosting service tells us its port, on our own computer it is 3001
 const PORT = process.env.PORT || 3001
 app.listen(PORT, () => {
