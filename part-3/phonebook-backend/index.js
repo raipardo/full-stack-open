@@ -2,6 +2,9 @@ const express = require('express')
 
 const app = express()
 
+// reads the JSON that is sent to us and puts it in request.body
+app.use(express.json())
+
 let persons = [
   {
     id: '1',
@@ -45,6 +48,23 @@ app.delete('/api/persons/:id', (request, response) => {
   persons = persons.filter((person) => person.id !== id)
 
   response.status(204).end()
+})
+
+const generateId = () => {
+  return String(Math.floor(Math.random() * 1000000000))
+}
+
+app.post('/api/persons', (request, response) => {
+  const body = request.body
+
+  const person = {
+    id: generateId(),
+    name: body.name,
+    number: body.number
+  }
+  persons = persons.concat(person)
+
+  response.status(201).json(person)
 })
 
 app.get('/info', (request, response) => {
