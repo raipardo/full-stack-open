@@ -13,6 +13,6 @@ My exercises for [Full Stack Open](https://fullstackopen.com/en/), the Universit
 
 ## Phonebook online
 
-The phonebook backend from part 3 runs on Render: https://fso-phonebook-backend-iajm.onrender.com/api/persons
+The phonebook from part 3 runs on Render: https://fso-phonebook-backend-iajm.onrender.com
 
-It is on the free plan, so the first request can take about a minute.
+The backend serves both the page and the data (`/api/persons`). It is on the free plan, so the first request can take about a minute.

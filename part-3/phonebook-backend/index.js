@@ -1,4 +1,3 @@
-const cors = require('cors')
 const express = require('express')
 const morgan = require('morgan')
 
@@ -13,8 +12,8 @@ app.use(
   morgan(':method :url :status :res[content-length] - :response-time ms :body')
 )
 
-// lets the frontend, which runs on another port, read our answers
-app.use(cors())
+// serves the built frontend, which npm run build:ui puts in the dist folder
+app.use(express.static('dist'))
 
 // reads the JSON that is sent to us and puts it in request.body
 app.use(express.json())

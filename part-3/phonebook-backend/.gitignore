@@ -1,1 +1,4 @@
 node_modules
+
+# the built frontend has to be in git, because Render takes it from there
+!dist/
