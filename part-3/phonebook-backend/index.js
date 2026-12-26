@@ -55,7 +55,21 @@ const generateId = () => {
 }
 
 app.post('/api/persons', (request, response) => {
-  const body = request.body
+  // the body is undefined if the request has no JSON at all
+  const body = request.body ?? {}
+
+  // return stops here, so a bad person is never added
+  if (!body.name) {
+    return response.status(400).json({ error: 'name is missing' })
+  }
+
+  if (!body.number) {
+    return response.status(400).json({ error: 'number is missing' })
+  }
+
+  if (persons.some((person) => person.name === body.name)) {
+    return response.status(400).json({ error: 'name must be unique' })
+  }
 
   const person = {
     id: generateId(),
