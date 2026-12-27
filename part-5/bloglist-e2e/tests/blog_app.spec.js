@@ -86,6 +86,26 @@ describe('Blog app', () => {
         await blog.getByRole('button', { name: 'view' }).click()
         await expect(blog).toContainText('likes 1')
       })
+
+      test('the user who added the blog can delete it', async ({ page, request }) => {
+        const blog = page.locator('.blog')
+        await blog.getByRole('button', { name: 'view' }).click()
+
+        // without this, Playwright answers every dialog with Cancel
+        let question
+        page.once('dialog', dialog => {
+          question = dialog.message()
+          return dialog.accept()
+        })
+        await blog.getByRole('button', { name: 'remove' }).click()
+
+        await expect(blog).toHaveCount(0)
+        expect(question).toBe('Remove blog On let vs const by Dan Abramov')
+
+        // the blog is gone from the database too, not only from the page
+        const response = await request.get('/api/blogs')
+        expect(await response.json()).toEqual([])
+      })
     })
   })
 })
