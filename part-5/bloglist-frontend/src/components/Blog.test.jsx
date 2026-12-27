@@ -15,9 +15,10 @@ const blog = {
 }
 
 const expectBlogInformation = () => {
-  expect(screen.getByRole('heading')).toHaveTextContent(`${blog.author}: ${blog.title}`)
+  expect(screen.getByRole('heading')).toHaveTextContent(blog.title)
+  expect(screen.getByText('by Edsger W. Dijkstra')).toBeVisible()
   expect(screen.getByRole('link', { name: blog.url })).toHaveAttribute('href', blog.url)
-  expect(screen.getByText('likes 1234')).toBeVisible()
+  expect(screen.getByText('1234 likes')).toBeVisible()
 }
 
 // the names of all buttons, so a button too many is found as well
@@ -39,6 +40,12 @@ describe('a user who is not logged in', () => {
     expectBlogInformation()
     expect(buttonNames()).toEqual([])
   })
+})
+
+test('one like is not called "1 likes"', () => {
+  render(<Blog blog={{ ...blog, likes: 1 }} user={null} />)
+
+  expect(screen.getByText('1 like')).toBeVisible()
 })
 
 describe('a logged-in user who is not the creator', () => {

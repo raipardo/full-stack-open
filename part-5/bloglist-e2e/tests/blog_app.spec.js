@@ -146,11 +146,11 @@ describe('Blog app', () => {
       ])
 
       await openBlog(page, 'First class tests')
-      const blog = page.locator('.blog')
+      const blog = page.getByRole('article')
       await blog.getByRole('button', { name: 'like' }).click()
-      await expect(blog).toContainText('likes 3')
+      await expect(blog.getByText('3 likes', { exact: true })).toBeVisible()
       await blog.getByRole('button', { name: 'like' }).click()
-      await expect(blog).toContainText('likes 4')
+      await expect(blog.getByText('4 likes', { exact: true })).toBeVisible()
 
       await page.getByRole('link', { name: 'blogs', exact: true }).click()
       await expect(blogs).toContainText([
@@ -177,22 +177,22 @@ describe('Blog app', () => {
         await page.getByRole('button', { name: 'logout' }).click()
         await openBlog(page, testBlog.title)
 
-        const blog = page.locator('.blog')
-        await expect(blog).toContainText('likes 0')
+        const blog = page.getByRole('article')
+        await expect(blog.getByText('0 likes', { exact: true })).toBeVisible()
         await expect(blog.getByRole('button')).toHaveCount(0)
       })
 
       test('the blog can be liked', async ({ page }) => {
         await openBlog(page, testBlog.title)
-        const blog = page.locator('.blog')
-        await expect(blog).toContainText('likes 0')
+        const blog = page.getByRole('article')
+        await expect(blog.getByText('0 likes', { exact: true })).toBeVisible()
 
         await blog.getByRole('button', { name: 'like' }).click()
-        await expect(blog).toContainText('likes 1')
+        await expect(blog.getByText('1 like', { exact: true })).toBeVisible()
 
         // after a reload the page only shows what the backend has saved
         await page.reload()
-        await expect(blog).toContainText('likes 1')
+        await expect(blog.getByText('1 like', { exact: true })).toBeVisible()
       })
 
       test('the user who added the blog can delete it', async ({ page, request }) => {
@@ -222,7 +222,7 @@ describe('Blog app', () => {
       })
 
       test('another user can like the blog, but not delete it', async ({ page, request }) => {
-        const blog = page.locator('.blog')
+        const blog = page.getByRole('article')
         const removeButton = blog.getByRole('button', { name: 'remove' })
 
         await openBlog(page, testBlog.title)
@@ -240,9 +240,9 @@ describe('Blog app', () => {
         await expect(removeButton).not.toBeVisible()
 
         await blog.getByRole('button', { name: 'like' }).click()
-        await expect(blog).toContainText('likes 1')
+        await expect(blog.getByText('1 like', { exact: true })).toBeVisible()
         await page.reload()
-        await expect(blog).toContainText('likes 1')
+        await expect(blog.getByText('1 like', { exact: true })).toBeVisible()
         await expect(removeButton).not.toBeVisible()
       })
     })
