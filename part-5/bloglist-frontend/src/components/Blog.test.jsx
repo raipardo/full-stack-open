@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Blog from './Blog'
 
 const blog = {
@@ -20,4 +21,15 @@ test('shows the title and author, but not the url or likes at first', () => {
   expect(element).not.toHaveTextContent(blog.url)
   expect(element).not.toHaveTextContent('likes')
   expect(element).not.toHaveTextContent('1234')
+})
+
+test('shows the url and likes after a click on the view button', async () => {
+  const { container } = render(<Blog blog={blog} />)
+  const element = container.querySelector('.blog')
+
+  const user = userEvent.setup()
+  await user.click(screen.getByText('view'))
+
+  expect(element).toHaveTextContent(blog.url)
+  expect(element).toHaveTextContent('likes 1234')
 })
