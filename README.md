@@ -8,7 +8,7 @@ My exercises for [Full Stack Open](https://fullstackopen.com/en/), the Universit
 | 1 | Introduction to React | [part-1](part-1) |
 | 2 | Communicating with the server | [part-2](part-2) |
 | 3 | Programming a server with Node.js and Express | [part-3](part-3) |
-| 4 | Testing Express servers, user administration | |
+| 4 | Testing Express servers, user administration | [part-4](part-4) |
 | 5 | Testing React apps | |
 
 ## Phonebook online
