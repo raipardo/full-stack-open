@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Link, Navigate, useMatch, useNavigate } from 'react-router-dom'
+import { Container } from '@mui/material'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
 import BlogList from './components/BlogList'
@@ -121,7 +122,7 @@ const App = () => {
   const padding = { padding: 5 }
 
   return (
-    <div>
+    <Container>
       <nav>
         <Link style={padding} to="/">blogs</Link>
         {user === null && <Link style={padding} to="/login">login</Link>}
@@ -156,7 +157,7 @@ const App = () => {
           user === null ? <LoginForm login={login} /> : <Navigate to="/" replace />
         } />
       </Routes>
-    </div>
+    </Container>
   )
 }
 

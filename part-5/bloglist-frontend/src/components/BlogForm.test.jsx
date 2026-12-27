@@ -7,9 +7,9 @@ test('gives the right details to createBlog when a new blog is created', async (
   render(<BlogForm createBlog={createBlog} />)
 
   const user = userEvent.setup()
-  await user.type(screen.getByLabelText('title:'), 'You’re NOT gonna need it!')
-  await user.type(screen.getByLabelText('author:'), 'Ron Jeffries')
-  await user.type(screen.getByLabelText('url:'), 'https://ronjeffries.com/xprog/articles/practices/pracnotneed/')
+  await user.type(screen.getByLabelText('title'), 'You’re NOT gonna need it!')
+  await user.type(screen.getByLabelText('author'), 'Ron Jeffries')
+  await user.type(screen.getByLabelText('url'), 'https://ronjeffries.com/xprog/articles/practices/pracnotneed/')
   await user.click(screen.getByText('create'))
 
   expect(createBlog).toHaveBeenCalledTimes(1)

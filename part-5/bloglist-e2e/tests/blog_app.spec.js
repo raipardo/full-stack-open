@@ -116,12 +116,12 @@ describe('Blog app', () => {
 
     test('after an error the form stays open and keeps its text', async ({ page }) => {
       await page.getByRole('link', { name: 'new blog' }).click()
-      await page.getByLabel('author:').fill(testBlog.author)
+      await page.getByLabel('author').fill(testBlog.author)
       await page.getByRole('button', { name: 'create' }).click()
 
       await expect(page.locator('.error')).toContainText('adding the blog failed')
       await expect(page).toHaveURL('/create')
-      await expect(page.getByLabel('author:')).toHaveValue(testBlog.author)
+      await expect(page.getByLabel('author')).toHaveValue(testBlog.author)
     })
 
     test('the blog with the most likes is always first', async ({ page, request }) => {

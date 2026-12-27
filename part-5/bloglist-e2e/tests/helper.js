@@ -7,9 +7,9 @@ const loginWith = async (page, username, password) => {
 
 const createBlog = async (page, { title, author, url }) => {
   await page.getByRole('link', { name: 'new blog' }).click()
-  await page.getByLabel('title:').fill(title)
-  await page.getByLabel('author:').fill(author)
-  await page.getByLabel('url:').fill(url)
+  await page.getByLabel('title').fill(title)
+  await page.getByLabel('author').fill(author)
+  await page.getByLabel('url').fill(url)
   await page.getByRole('button', { name: 'create' }).click()
   // the blog is saved when the page is back at the list
   await page.getByRole('link', { name: title }).waitFor()
