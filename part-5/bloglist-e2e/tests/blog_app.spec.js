@@ -66,13 +66,23 @@ describe('Blog app', () => {
       await expect(page).toHaveURL('/')
     })
 
-    test('fails with wrong credentials', async ({ page }) => {
+    test('fails with a wrong password', async ({ page }) => {
       await loginWith(page, testUser.username, 'wrong')
 
       const error = page.locator('.error')
       await expect(error).toContainText('wrong username or password')
       await expect(error).toHaveCSS('color', 'rgb(255, 0, 0)')
+      // the form is still there, so the user can try it again
+      await expect(page).toHaveURL('/login')
       await expect(page.getByText('Matti Luukkainen logged in')).not.toBeVisible()
+    })
+
+    test('fails with a wrong username', async ({ page }) => {
+      await loginWith(page, 'nobody', testUser.password)
+
+      await expect(page.locator('.error')).toContainText('wrong username or password')
+      await expect(page).toHaveURL('/login')
+      await expect(page.getByRole('button', { name: 'logout' })).not.toBeVisible()
     })
   })
 
@@ -185,6 +195,9 @@ describe('Blog app', () => {
       })
 
       test('the user who added the blog can delete it', async ({ page, request }) => {
+        // with a second blog we see that only the right one is deleted
+        const otherBlog = blogsWithLikes[0]
+        await createBlog(page, otherBlog)
         await openBlog(page, testBlog.title)
 
         // without this, Playwright answers every dialog with Cancel
@@ -197,15 +210,17 @@ describe('Blog app', () => {
 
         await expect(page.getByText('removed On let vs const by Dan Abramov')).toBeVisible()
         await expect(page).toHaveURL('/')
-        await expect(page.getByRole('listitem')).toHaveCount(0)
+        await expect(page.getByRole('listitem')).toHaveCount(1)
+        await expect(page.getByRole('listitem')).toContainText(otherBlog.title)
         expect(question).toBe('Remove blog On let vs const by Dan Abramov')
 
         // the blog is gone from the database too, not only from the page
         const response = await request.get('/api/blogs')
-        expect(await response.json()).toEqual([])
+        const titles = (await response.json()).map(blog => blog.title)
+        expect(titles).toEqual([otherBlog.title])
       })
 
-      test('only the user who added the blog sees the remove button', async ({ page, request }) => {
+      test('another user can like the blog, but not delete it', async ({ page, request }) => {
         const blog = page.locator('.blog')
         const removeButton = blog.getByRole('button', { name: 'remove' })
 
@@ -221,6 +236,12 @@ describe('Blog app', () => {
         // the list never shows the button, so the blog has to be open first
         await openBlog(page, testBlog.title)
         await expect(blog).toContainText('Added by Matti Luukkainen')
+        await expect(removeButton).not.toBeVisible()
+
+        await blog.getByRole('button', { name: 'like' }).click()
+        await expect(blog).toContainText('likes 1')
+        await page.reload()
+        await expect(blog).toContainText('likes 1')
         await expect(removeButton).not.toBeVisible()
       })
     })
