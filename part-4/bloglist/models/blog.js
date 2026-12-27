@@ -4,7 +4,8 @@ const blogSchema = mongoose.Schema({
   title: String,
   author: String,
   url: String,
-  likes: Number,
+  // used when a blog is sent without likes
+  likes: { type: Number, default: 0 },
 })
 
 // how a blog looks as JSON: id instead of _id, and no __v

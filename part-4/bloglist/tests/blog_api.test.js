@@ -64,6 +64,21 @@ test('a valid blog can be added', async () => {
   assert.deepStrictEqual(response.body, savedBlog)
 })
 
+test('a blog without likes gets 0 likes', async () => {
+  const newBlog = {
+    title: 'First class tests',
+    author: 'Robert C. Martin',
+    url: 'http://blog.cleancoder.com/uncle-bob/2017/05/05/TestDefinitions.html'
+  }
+
+  const response = await api.post('/api/blogs').send(newBlog).expect(201)
+  assert.strictEqual(response.body.likes, 0)
+
+  const blogsAtEnd = await helper.blogsInDb()
+  const savedBlog = blogsAtEnd.find((blog) => blog.id === response.body.id)
+  assert.strictEqual(savedBlog.likes, 0)
+})
+
 // without this, the open connection keeps the test run going forever
 after(async () => {
   await mongoose.connection.close()
