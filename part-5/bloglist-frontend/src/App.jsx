@@ -135,6 +135,9 @@ const App = () => {
     )
   }
 
+  // sort changes the list itself, so it gets a copy of the state
+  const blogsByLikes = [...blogs].sort((a, b) => b.likes - a.likes)
+
   return (
     <div>
       <h2>blogs</h2>
@@ -148,7 +151,7 @@ const App = () => {
         <BlogForm createBlog={addBlog} />
       </Togglable>
 
-      {blogs.map(blog =>
+      {blogsByLikes.map(blog =>
         <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
       )}
     </div>
