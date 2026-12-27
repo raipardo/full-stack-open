@@ -128,6 +128,8 @@ test('the token of a deleted user is refused with 401', async () => {
   await User.findByIdAndDelete(creator.id)
 
   await postBlog(helper.initialBlogs[0]).expect(401)
+  const [{ id }] = await helper.blogsInDb()
+  await deleteBlog(id).expect(401)
 
   const blogsAtEnd = await helper.blogsInDb()
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
