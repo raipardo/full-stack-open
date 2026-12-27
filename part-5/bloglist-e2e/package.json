@@ -1,0 +1,14 @@
+{
+  "name": "bloglist-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "license": "ISC",
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
