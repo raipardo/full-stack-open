@@ -13,9 +13,17 @@ mongoose
     console.log('error connecting to MongoDB:', error.message)
   })
 
+// mongoose checks these rules every time a person is saved
 const personSchema = new mongoose.Schema({
-  name: String,
-  number: String
+  name: {
+    type: String,
+    minLength: 3,
+    required: true
+  },
+  number: {
+    type: String,
+    required: true
+  }
 })
 
 // how a person looks as JSON: id instead of _id, and no __v

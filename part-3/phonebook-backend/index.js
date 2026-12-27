@@ -54,15 +54,6 @@ app.post('/api/persons', (request, response, next) => {
   // the body is undefined if the request has no JSON at all
   const body = request.body ?? {}
 
-  // return stops here, so a bad person is never added
-  if (!body.name) {
-    return response.status(400).json({ error: 'name is missing' })
-  }
-
-  if (!body.number) {
-    return response.status(400).json({ error: 'number is missing' })
-  }
-
   // no id here, because MongoDB makes one
   const person = new Person({
     name: body.name,
@@ -79,10 +70,6 @@ app.post('/api/persons', (request, response, next) => {
 
 app.put('/api/persons/:id', (request, response, next) => {
   const { number } = request.body ?? {}
-
-  if (!number) {
-    return response.status(400).json({ error: 'number is missing' })
-  }
 
   Person.findById(request.params.id)
     .then((person) => {
@@ -122,6 +109,11 @@ const errorHandler = (error, request, response, next) => {
 
   if (error.name === 'CastError') {
     return response.status(400).json({ error: 'malformatted id' })
+  }
+
+  // a rule in the schema was broken, and the message says which one
+  if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message })
   }
 
   // we don't know this error, so Express answers like before

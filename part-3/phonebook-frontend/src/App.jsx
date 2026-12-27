@@ -27,6 +27,11 @@ const App = () => {
     }, 5000)
   }
 
+  // the server's own message, or ours if the server didn't send one
+  const showError = (error, ourMessage) => {
+    showNotification(error.response?.data?.error ?? ourMessage, 'error')
+  }
+
   // runs when changing or deleting a person fails
   const handleFailure = (person, error) => {
     // 404 means the server doesn't have this person anymore
@@ -37,7 +42,7 @@ const App = () => {
       )
       setPersons(persons.filter((p) => p.id !== person.id))
     } else {
-      showNotification(`Could not save the change to ${person.name}`, 'error')
+      showError(error, `Could not save the change to ${person.name}`)
     }
   }
 
@@ -86,7 +91,7 @@ const App = () => {
         setNewName('')
         setNewNumber('')
       })
-      .catch(() => showNotification(`Could not add ${newName}`, 'error'))
+      .catch((error) => showError(error, `Could not add ${newName}`))
   }
 
   const deletePerson = (person) => {
