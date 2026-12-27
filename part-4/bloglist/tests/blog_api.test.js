@@ -39,6 +39,31 @@ test('the unique identifier of a blog is named id', async () => {
   })
 })
 
+test('a valid blog can be added', async () => {
+  const newBlog = {
+    title: 'Type wars',
+    author: 'Robert C. Martin',
+    url: 'http://blog.cleancoder.com/uncle-bob/2016/05/01/TypeWars.html',
+    likes: 2
+  }
+
+  const response = await api
+    .post('/api/blogs')
+    .send(newBlog)
+    .expect(201)
+    .expect('Content-Type', /application\/json/)
+
+  const blogsAtEnd = await helper.blogsInDb()
+  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length + 1)
+
+  // everything we sent is saved, only the id is new
+  const savedBlog = blogsAtEnd.find((blog) => blog.title === newBlog.title)
+  assert.deepStrictEqual(savedBlog, { ...newBlog, id: savedBlog.id })
+
+  // and the answer is the saved blog, with its id
+  assert.deepStrictEqual(response.body, savedBlog)
+})
+
 // without this, the open connection keeps the test run going forever
 after(async () => {
   await mongoose.connection.close()

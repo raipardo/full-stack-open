@@ -1,3 +1,5 @@
+const Blog = require('../models/blog')
+
 // the blogs that are in the test database before every test
 const initialBlogs = [
   {
@@ -14,4 +16,10 @@ const initialBlogs = [
   }
 ]
 
-module.exports = { initialBlogs }
+// asks the database directly, without going through the app
+const blogsInDb = async () => {
+  const blogs = await Blog.find({})
+  return blogs.map((blog) => blog.toJSON())
+}
+
+module.exports = { initialBlogs, blogsInDb }
