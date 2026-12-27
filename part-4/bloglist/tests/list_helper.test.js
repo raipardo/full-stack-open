@@ -141,3 +141,40 @@ describe('most blogs', () => {
     assert.strictEqual(result.blogs, 2)
   })
 })
+
+describe('most likes', () => {
+  test('of empty list is null', () => {
+    const result = listHelper.mostLikes([])
+    assert.strictEqual(result, null)
+  })
+
+  test('when list has only one blog, is its author with those likes', () => {
+    const result = listHelper.mostLikes(listWithOneBlog)
+    assert.deepStrictEqual(result, { author: 'Edsger W. Dijkstra', likes: 5 })
+  })
+
+  test('of a bigger list is the author with the most likes in total', () => {
+    const result = listHelper.mostLikes(blogs)
+    assert.deepStrictEqual(result, { author: 'Edsger W. Dijkstra', likes: 17 })
+  })
+
+  test('counts all blogs of an author, not only the favorite one', () => {
+    const result = listHelper.mostLikes([
+      { author: 'Ada', likes: 10 },
+      { author: 'Grace', likes: 6 },
+      { author: 'Grace', likes: 7 }
+    ])
+    assert.deepStrictEqual(result, { author: 'Grace', likes: 13 })
+  })
+
+  test('when two authors share the most likes, is one of them', () => {
+    const result = listHelper.mostLikes([
+      { author: 'Ada', likes: 8 },
+      { author: 'Grace', likes: 3 },
+      { author: 'Grace', likes: 5 },
+      { author: 'Linus', likes: 1 }
+    ])
+    assert.ok(['Ada', 'Grace'].includes(result.author))
+    assert.strictEqual(result.likes, 8)
+  })
+})
