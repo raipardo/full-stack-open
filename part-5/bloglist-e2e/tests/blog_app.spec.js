@@ -1,11 +1,17 @@
 const { test, expect, beforeEach, describe } = require('@playwright/test')
-const { loginWith } = require('./helper')
+const { loginWith, createBlog } = require('./helper')
 
 // only exists in the test database
 const testUser = {
   username: 'mluukkai',
   name: 'Matti Luukkainen',
   password: 'sekret'
+}
+
+const testBlog = {
+  title: 'On let vs const',
+  author: 'Dan Abramov',
+  url: 'https://overreacted.io/on-let-vs-const/'
 }
 
 describe('Blog app', () => {
@@ -50,11 +56,7 @@ describe('Blog app', () => {
     })
 
     test('a new blog can be created', async ({ page }) => {
-      await page.getByRole('button', { name: 'create new blog' }).click()
-      await page.getByLabel('title:').fill('On let vs const')
-      await page.getByLabel('author:').fill('Dan Abramov')
-      await page.getByLabel('url:').fill('https://overreacted.io/on-let-vs-const/')
-      await page.getByRole('button', { name: 'create', exact: true }).click()
+      await createBlog(page, testBlog)
 
       // the green message has the title too, so we look only in the list
       const blogs = page.locator('.blog')
@@ -64,6 +66,26 @@ describe('Blog app', () => {
       // after a reload the page only shows what the backend has saved
       await page.reload()
       await expect(blogs).toContainText('On let vs const Dan Abramov')
+    })
+
+    describe('and a blog exists', () => {
+      beforeEach(async ({ page }) => {
+        await createBlog(page, testBlog)
+      })
+
+      test('the blog can be liked', async ({ page }) => {
+        const blog = page.locator('.blog')
+        await blog.getByRole('button', { name: 'view' }).click()
+        await expect(blog).toContainText('likes 0')
+
+        await blog.getByRole('button', { name: 'like' }).click()
+        await expect(blog).toContainText('likes 1')
+
+        // after a reload the page only shows what the backend has saved
+        await page.reload()
+        await blog.getByRole('button', { name: 'view' }).click()
+        await expect(blog).toContainText('likes 1')
+      })
     })
   })
 })
