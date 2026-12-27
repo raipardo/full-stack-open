@@ -117,3 +117,27 @@ describe('favorite blog', () => {
     assert.ok(result === first || result === second)
   })
 })
+
+describe('most blogs', () => {
+  test('of empty list is null', () => {
+    const result = listHelper.mostBlogs([])
+    assert.strictEqual(result, null)
+  })
+
+  test('when list has only one blog, is its author with one blog', () => {
+    const result = listHelper.mostBlogs(listWithOneBlog)
+    assert.deepStrictEqual(result, { author: 'Edsger W. Dijkstra', blogs: 1 })
+  })
+
+  test('of a bigger list is the author with the most blogs', () => {
+    const result = listHelper.mostBlogs(blogs)
+    assert.deepStrictEqual(result, { author: 'Robert C. Martin', blogs: 3 })
+  })
+
+  test('when two authors share the most blogs, is one of them', () => {
+    const authors = ['Ada', 'Grace', 'Grace', 'Ada', 'Linus']
+    const result = listHelper.mostBlogs(authors.map((author) => ({ author })))
+    assert.ok(['Ada', 'Grace'].includes(result.author))
+    assert.strictEqual(result.blogs, 2)
+  })
+})
