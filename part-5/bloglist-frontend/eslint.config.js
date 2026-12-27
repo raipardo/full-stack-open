@@ -61,5 +61,10 @@ export default [
       // always === and never ==
       eqeqeq: 'error'
     }
+  },
+  {
+    // the tests use test and expect without an import
+    files: ['**/*.test.{js,jsx}'],
+    languageOptions: { globals: globals.vitest }
   }
 ]

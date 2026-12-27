@@ -11,5 +11,12 @@ export default defineConfig({
         changeOrigin: true
       }
     }
+  },
+  test: {
+    // jsdom plays the browser, so the tests can draw components
+    environment: 'jsdom',
+    // test and expect work without an import
+    globals: true,
+    setupFiles: './testSetup.js'
   }
 })
