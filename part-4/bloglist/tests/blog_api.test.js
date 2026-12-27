@@ -18,6 +18,11 @@ const postBlog = (blog) => api
   .set('Authorization', `Bearer ${helper.tokenFor(creator)}`)
   .send(blog)
 
+// deletes a blog as this user
+const deleteBlog = (id, user = creator) => api
+  .delete(`/api/blogs/${id}`)
+  .set('Authorization', `Bearer ${helper.tokenFor(user)}`)
+
 beforeEach(async () => {
   await Blog.deleteMany({})
   await Blog.insertMany(helper.initialBlogs)
@@ -169,35 +174,58 @@ test('a blog without a url is refused with 400', async () => {
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
 })
 
-test('a blog can be deleted', async () => {
+test('a blog can be deleted by its creator', async () => {
   const blogsAtStart = await helper.blogsInDb()
-  const blogToDelete = blogsAtStart[0]
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
 
-  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
+  await deleteBlog(id).expect(204)
 
-  // only this blog is gone, all others are still there
-  const blogsAtEnd = await helper.blogsInDb()
-  assert.deepStrictEqual(
-    blogsAtEnd,
-    blogsAtStart.filter((blog) => blog.id !== blogToDelete.id)
-  )
+  // only this blog is gone, and the user doesn't have it anymore either
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
+  const users = await helper.usersInDb()
+  assert.deepStrictEqual(users.find((user) => user.id === creator.id).blogs, [])
+})
+
+test('a blog cannot be deleted by another user', async () => {
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
+  const blogsAtStart = await helper.blogsInDb()
+
+  const anotherUser = await User.findOne({ username: 'root' })
+  await deleteBlog(id, anotherUser).expect(403)
+
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
+})
+
+test('a blog cannot be deleted without a token', async () => {
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
+  const blogsAtStart = await helper.blogsInDb()
+
+  await api.delete(`/api/blogs/${id}`).expect(401)
+
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
+})
+
+test('an old blog without a creator cannot be deleted', async () => {
+  const blogsAtStart = await helper.blogsInDb()
+
+  await deleteBlog(blogsAtStart[0].id).expect(403)
+
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
 })
 
 test('deleting a blog that is already gone also gives 204', async () => {
-  const [blogToDelete] = await helper.blogsInDb()
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
 
-  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
-  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
-
-  const blogsAtEnd = await helper.blogsInDb()
-  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length - 1)
+  await deleteBlog(id).expect(204)
+  await deleteBlog(id).expect(204)
 })
 
 test('deleting with a malformatted id gives 400', async () => {
-  await api.delete('/api/blogs/not-an-id').expect(400)
+  const blogsAtStart = await helper.blogsInDb()
 
-  const blogsAtEnd = await helper.blogsInDb()
-  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+  await deleteBlog('not-an-id').expect(400)
+
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
 })
 
 test('the likes of a blog can be updated', async () => {

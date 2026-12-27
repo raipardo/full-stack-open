@@ -29,7 +29,24 @@ blogsRouter.post('/', async (request, response) => {
 })
 
 blogsRouter.delete('/:id', async (request, response) => {
-  await Blog.findByIdAndDelete(request.params.id)
+  const decodedToken = jwt.verify(request.token, config.SECRET)
+  const blog = await Blog.findById(request.params.id)
+
+  // already gone, so there is nothing left to do
+  if (!blog) {
+    return response.status(204).end()
+  }
+
+  // blog.user is an object, so it has to become text before we compare it
+  if (!blog.user || blog.user.toString() !== decodedToken.id) {
+    return response.status(403).json({ error: 'only the creator can delete a blog' })
+  }
+
+  await blog.deleteOne()
+
+  // the user has to forget the blog too
+  await User.findByIdAndUpdate(blog.user, { $pull: { blogs: blog._id } })
+
   response.status(204).end()
 })
 
