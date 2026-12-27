@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import Blog from './components/Blog'
+import Notification from './components/Notification'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -11,6 +12,7 @@ const App = () => {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
   const [url, setUrl] = useState('')
+  const [notification, setNotification] = useState(null)
 
   useEffect(() => {
     blogService.getAll().then(blogs =>
@@ -27,6 +29,21 @@ const App = () => {
     }
   }, [])
 
+  // take the message away again after 5 seconds
+  useEffect(() => {
+    if (notification === null) {
+      return
+    }
+
+    const timer = setTimeout(() => setNotification(null), 5000)
+    // a new message stops the timer of the old one
+    return () => clearTimeout(timer)
+  }, [notification])
+
+  const showNotification = (message, type) => {
+    setNotification({ message, type })
+  }
+
   const handleLogin = async (event) => {
     event.preventDefault()
 
@@ -37,8 +54,12 @@ const App = () => {
       setUser(user)
       setUsername('')
       setPassword('')
+      setNotification(null)
     } catch (error) {
-      console.error('login failed:', error.response?.data?.error ?? error.message)
+      const message = error.response?.status === 401
+        ? 'wrong username or password'
+        : `login failed: ${error.response?.data?.error ?? error.message}`
+      showNotification(message, 'error')
     }
   }
 
@@ -57,8 +78,11 @@ const App = () => {
       setTitle('')
       setAuthor('')
       setUrl('')
+
+      const byAuthor = newBlog.author ? ` by ${newBlog.author}` : ''
+      showNotification(`a new blog ${newBlog.title}${byAuthor} added`, 'success')
     } catch (error) {
-      console.error('adding the blog failed:', error.response?.data?.error ?? error.message)
+      showNotification(`adding the blog failed: ${error.response?.data?.error ?? error.message}`, 'error')
     }
   }
 
@@ -66,6 +90,7 @@ const App = () => {
     return (
       <div>
         <h2>log in to application</h2>
+        <Notification notification={notification} />
         <form onSubmit={handleLogin}>
           <div>
             <label>
@@ -96,6 +121,7 @@ const App = () => {
   return (
     <div>
       <h2>blogs</h2>
+      <Notification notification={notification} />
       <p>
         {user.name} logged in
         <button onClick={handleLogout}>logout</button>
