@@ -33,3 +33,19 @@ test('shows the url and likes after a click on the view button', async () => {
   expect(element).toHaveTextContent(blog.url)
   expect(element).toHaveTextContent('likes 1234')
 })
+
+test('calls the like function twice when like is clicked twice', async () => {
+  const likeBlog = vi.fn()
+  render(<Blog blog={blog} likeBlog={likeBlog} />)
+
+  const user = userEvent.setup()
+  // the like button is only there when the blog is open
+  await user.click(screen.getByText('view'))
+
+  const likeButton = screen.getByText('like')
+  await user.click(likeButton)
+  await user.click(likeButton)
+
+  expect(likeBlog).toHaveBeenCalledTimes(2)
+  expect(likeBlog).toHaveBeenCalledWith(blog)
+})
