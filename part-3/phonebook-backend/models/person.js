@@ -22,7 +22,14 @@ const personSchema = new mongoose.Schema({
   },
   number: {
     type: String,
-    required: true
+    minLength: 8,
+    required: true,
+    validate: {
+      // 2 or 3 digits, a -, and then only digits until the end
+      validator: (number) => /^\d{2,3}-\d+$/.test(number),
+      message: (props) =>
+        `${props.value} is not a valid phone number, it should look like 09-1234556 or 040-22334455`
+    }
   }
 })
 
