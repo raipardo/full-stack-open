@@ -1,4 +1,10 @@
 const Blog = require('../models/blog')
+const User = require('../models/user')
+
+// the tests delete all blogs and users, so they must never use the real database
+if (process.env.NODE_ENV !== 'test') {
+  throw new Error('start the tests with npm test')
+}
 
 // the blogs that are in the test database before every test
 const initialBlogs = [
@@ -22,4 +28,9 @@ const blogsInDb = async () => {
   return blogs.map((blog) => blog.toJSON())
 }
 
-module.exports = { initialBlogs, blogsInDb }
+const usersInDb = async () => {
+  const users = await User.find({})
+  return users.map((user) => user.toJSON())
+}
+
+module.exports = { initialBlogs, blogsInDb, usersInDb }

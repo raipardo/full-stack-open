@@ -6,11 +6,6 @@ const app = require('../app')
 const Blog = require('../models/blog')
 const helper = require('./test_helper')
 
-// these tests delete all blogs, so they must never use the real database
-if (process.env.NODE_ENV !== 'test') {
-  throw new Error('start the tests with npm test')
-}
-
 const api = supertest(app)
 
 beforeEach(async () => {

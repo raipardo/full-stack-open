@@ -1,9 +1,12 @@
 const logger = require('./logger')
 
+// passwords must not be readable in the log
+const hidePassword = (key, value) => (key === 'password' ? '***' : value)
+
 const requestLogger = (request, response, next) => {
   logger.info('Method:', request.method)
   logger.info('Path:  ', request.path)
-  logger.info('Body:  ', request.body)
+  logger.info('Body:  ', JSON.stringify(request.body, hidePassword))
   logger.info('---')
   next()
 }

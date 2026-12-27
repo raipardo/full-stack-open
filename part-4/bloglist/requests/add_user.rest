@@ -1,0 +1,9 @@
+# this file is public on GitHub, so never write a real password here
+POST http://localhost:3003/api/users
+Content-Type: application/json
+
+{
+  "username": "hellas",
+  "name": "Arto Hellas",
+  "password": "only-an-example"
+}
