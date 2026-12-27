@@ -4,12 +4,6 @@ const Blog = require('../models/blog')
 const User = require('../models/user')
 const config = require('../utils/config')
 
-// the token comes in a header: Authorization: Bearer eyJhbGci...
-const getTokenFrom = (request) => {
-  const authorization = request.get('authorization')
-  return authorization?.startsWith('Bearer ') ? authorization.replace('Bearer ', '') : null
-}
-
 blogsRouter.get('/', async (request, response) => {
   const blogs = await Blog.find({}).populate('user', { username: 1, name: 1 })
   response.json(blogs)
@@ -17,7 +11,7 @@ blogsRouter.get('/', async (request, response) => {
 
 blogsRouter.post('/', async (request, response) => {
   // verify throws an error if the token is missing, wrong or too old
-  const decodedToken = jwt.verify(getTokenFrom(request), config.SECRET)
+  const decodedToken = jwt.verify(request.token, config.SECRET)
   const user = await User.findById(decodedToken.id)
 
   if (!user) {
