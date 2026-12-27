@@ -29,6 +29,12 @@ app.use('/api/blogs', blogsRouter)
 app.use('/api/users', usersRouter)
 app.use('/api/login', loginRouter)
 
+// the browser tests need this to empty the test database
+// in every other mode the route does not exist, so the real blogs are safe
+if (process.env.NODE_ENV === 'test') {
+  app.use('/api/testing', require('./controllers/testing'))
+}
+
 // these two have to come last, after all the routes
 app.use(middleware.unknownEndpoint)
 app.use(middleware.errorHandler)
