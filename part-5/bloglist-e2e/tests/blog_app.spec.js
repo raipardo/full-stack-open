@@ -20,6 +20,13 @@ const testBlog = {
   url: 'https://overreacted.io/on-let-vs-const/'
 }
 
+// not in the order of their likes, so the page has to sort them
+const blogsWithLikes = [
+  { title: 'React patterns', author: 'Michael Chan', url: 'https://reactpatterns.com/', likes: 1 },
+  { title: 'Canonical string reduction', author: 'Edsger W. Dijkstra', url: 'https://example.com/reduction', likes: 3 },
+  { title: 'First class tests', author: 'Robert C. Martin', url: 'https://example.com/tests', likes: 2 }
+]
+
 describe('Blog app', () => {
   beforeEach(async ({ page, request }) => {
     // the normal backend has no reset, so there the tests stop right here
@@ -72,6 +79,41 @@ describe('Blog app', () => {
       // after a reload the page only shows what the backend has saved
       await page.reload()
       await expect(blogs).toContainText('On let vs const Dan Abramov')
+    })
+
+    test('the blog with the most likes is always first', async ({ page, request }) => {
+      // adding the blogs directly to the backend is faster than with the form
+      const login = await request.post('/api/login', { data: testUser })
+      const { token } = await login.json()
+      for (const blog of blogsWithLikes) {
+        const created = await request.post('/api/blogs', {
+          data: blog,
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        expect(created.status()).toBe(201)
+      }
+      await page.reload()
+
+      const blogs = page.locator('.blog')
+      await expect(blogs).toContainText([
+        'Canonical string reduction',
+        'First class tests',
+        'React patterns'
+      ])
+
+      // the blog moves when it gets likes, so we find it by its title
+      const blog = blogs.filter({ hasText: 'First class tests' })
+      await blog.getByRole('button', { name: 'view' }).click()
+      await blog.getByRole('button', { name: 'like' }).click()
+      await expect(blog).toContainText('likes 3')
+      await blog.getByRole('button', { name: 'like' }).click()
+      await expect(blog).toContainText('likes 4')
+
+      await expect(blogs).toContainText([
+        'First class tests',
+        'Canonical string reduction',
+        'React patterns'
+      ])
     })
 
     describe('and a blog exists', () => {
