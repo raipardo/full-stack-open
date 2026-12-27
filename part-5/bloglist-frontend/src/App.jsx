@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
+import { Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
+import LoginForm from './components/LoginForm'
 import Notification from './components/Notification'
 import Togglable from './components/Togglable'
 import blogService from './services/blogs'
@@ -12,11 +14,10 @@ const titleAndAuthor = (blog) =>
 
 const App = () => {
   const [blogs, setBlogs] = useState([])
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
   const [user, setUser] = useState(null)
   const [notification, setNotification] = useState(null)
   const blogFormRef = useRef()
+  const navigate = useNavigate()
 
   useEffect(() => {
     blogService.getAll().then(blogs =>
@@ -48,16 +49,12 @@ const App = () => {
     setNotification({ message, type })
   }
 
-  const handleLogin = async (event) => {
-    event.preventDefault()
-
+  const login = async (credentials) => {
     try {
-      const user = await loginService.login({ username, password })
+      const user = await loginService.login(credentials)
       window.localStorage.setItem('loggedBlogappUser', JSON.stringify(user))
       blogService.setToken(user.token)
       setUser(user)
-      setUsername('')
-      setPassword('')
       setNotification(null)
     } catch (error) {
       const message = error.response?.status === 401
@@ -71,6 +68,7 @@ const App = () => {
     window.localStorage.removeItem('loggedBlogappUser')
     blogService.setToken(null)
     setUser(null)
+    navigate('/')
   }
 
   // tells the form with true or false if the blog was created
@@ -120,63 +118,51 @@ const App = () => {
     }
   }
 
-  if (user === null) {
-    return (
-      <div>
-        <h2>log in to application</h2>
-        <Notification notification={notification} />
-        <form onSubmit={handleLogin}>
-          <div>
-            <label>
-              username
-              <input
-                type="text"
-                value={username}
-                onChange={({ target }) => setUsername(target.value)}
-              />
-            </label>
-          </div>
-          <div>
-            <label>
-              password
-              <input
-                type="password"
-                value={password}
-                onChange={({ target }) => setPassword(target.value)}
-              />
-            </label>
-          </div>
-          <button type="submit">login</button>
-        </form>
-      </div>
-    )
-  }
-
   // sort changes the list itself, so it gets a copy of the state
   const blogsByLikes = [...blogs].sort((a, b) => b.likes - a.likes)
 
+  const padding = { padding: 5 }
+
   return (
     <div>
-      <h2>blogs</h2>
+      <nav>
+        <Link style={padding} to="/">blogs</Link>
+        {user === null && <Link style={padding} to="/login">login</Link>}
+        {user !== null && (
+          <span>
+            {user.name} logged in
+            <button onClick={handleLogout}>logout</button>
+          </span>
+        )}
+      </nav>
+
       <Notification notification={notification} />
-      <p>
-        {user.name} logged in
-        <button onClick={handleLogout}>logout</button>
-      </p>
 
-      <Togglable buttonLabel="create new blog" ref={blogFormRef}>
-        <BlogForm createBlog={addBlog} />
-      </Togglable>
-
-      {blogsByLikes.map(blog =>
-        <Blog
-          key={blog.id}
-          blog={blog}
-          likeBlog={likeBlog}
-          removeBlog={removeBlog}
-          isOwn={blog.user?.username === user.username}
-        />
-      )}
+      <Routes>
+        <Route path="/" element={
+          <div>
+            <h2>blogs</h2>
+            {user !== null && (
+              <Togglable buttonLabel="create new blog" ref={blogFormRef}>
+                <BlogForm createBlog={addBlog} />
+              </Togglable>
+            )}
+            {blogsByLikes.map(blog =>
+              <Blog
+                key={blog.id}
+                blog={blog}
+                likeBlog={likeBlog}
+                removeBlog={removeBlog}
+                isOwn={user !== null && blog.user?.username === user.username}
+              />
+            )}
+          </div>
+        } />
+        {/* after the login there is nothing to do here, so go to the blogs */}
+        <Route path="/login" element={
+          user === null ? <LoginForm login={login} /> : <Navigate to="/" replace />
+        } />
+      </Routes>
     </div>
   )
 }

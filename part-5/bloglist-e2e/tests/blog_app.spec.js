@@ -40,6 +40,8 @@ describe('Blog app', () => {
   })
 
   test('Login form is shown', async ({ page }) => {
+    await page.getByRole('link', { name: 'login' }).click()
+    await expect(page).toHaveURL('/login')
     await expect(page.getByText('log in to application')).toBeVisible()
     await expect(page.getByLabel('username')).toBeVisible()
     await expect(page.getByLabel('password')).toBeVisible()
@@ -51,6 +53,7 @@ describe('Blog app', () => {
       await loginWith(page, testUser.username, testUser.password)
 
       await expect(page.getByText('Matti Luukkainen logged in')).toBeVisible()
+      await expect(page).toHaveURL('/')
     })
 
     test('fails with wrong credentials', async ({ page }) => {
@@ -119,6 +122,14 @@ describe('Blog app', () => {
     describe('and a blog exists', () => {
       beforeEach(async ({ page }) => {
         await createBlog(page, testBlog)
+      })
+
+      test('the blogs are still shown after logging out', async ({ page }) => {
+        await page.getByRole('button', { name: 'logout' }).click()
+
+        await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
+        await expect(page).toHaveURL('/')
+        await expect(page.locator('.blog')).toContainText('On let vs const Dan Abramov')
       })
 
       test('the blog can be liked', async ({ page }) => {
