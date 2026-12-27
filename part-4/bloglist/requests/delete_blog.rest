@@ -1,0 +1,2 @@
+# replace the id with one from get_all_blogs.rest
+DELETE http://localhost:3003/api/blogs/put-the-id-here

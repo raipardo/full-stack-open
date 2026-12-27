@@ -105,6 +105,37 @@ test('a blog without a url is refused with 400', async () => {
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
 })
 
+test('a blog can be deleted', async () => {
+  const blogsAtStart = await helper.blogsInDb()
+  const blogToDelete = blogsAtStart[0]
+
+  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
+
+  // only this blog is gone, all others are still there
+  const blogsAtEnd = await helper.blogsInDb()
+  assert.deepStrictEqual(
+    blogsAtEnd,
+    blogsAtStart.filter((blog) => blog.id !== blogToDelete.id)
+  )
+})
+
+test('deleting a blog that is already gone also gives 204', async () => {
+  const [blogToDelete] = await helper.blogsInDb()
+
+  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
+  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
+
+  const blogsAtEnd = await helper.blogsInDb()
+  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length - 1)
+})
+
+test('deleting with a malformatted id gives 400', async () => {
+  await api.delete('/api/blogs/not-an-id').expect(400)
+
+  const blogsAtEnd = await helper.blogsInDb()
+  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+})
+
 // without this, the open connection keeps the test run going forever
 after(async () => {
   await mongoose.connection.close()
