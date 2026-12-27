@@ -87,6 +87,22 @@ const App = () => {
     }
   }
 
+  const likeBlog = async (blog) => {
+    try {
+      // the backend replaces the whole blog, so it needs all fields
+      const updatedBlog = await blogService.update(blog.id, {
+        user: blog.user?.id,
+        likes: blog.likes + 1,
+        author: blog.author,
+        title: blog.title,
+        url: blog.url
+      })
+      setBlogs(current => current.map(b => b.id === updatedBlog.id ? updatedBlog : b))
+    } catch (error) {
+      showNotification(`liking the blog failed: ${error.response?.data?.error ?? error.message}`, 'error')
+    }
+  }
+
   if (user === null) {
     return (
       <div>
@@ -133,7 +149,7 @@ const App = () => {
       </Togglable>
 
       {blogs.map(blog =>
-        <Blog key={blog.id} blog={blog} />
+        <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
       )}
     </div>
   )

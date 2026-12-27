@@ -263,6 +263,35 @@ test('an update without likes gives 0 likes', async () => {
   assert.strictEqual(response.body.likes, 0)
 })
 
+test('an updated blog comes back with the name of its creator', async () => {
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
+
+  // the like button of the frontend sends the same fields
+  const response = await api
+    .put(`/api/blogs/${id}`)
+    .send({ ...helper.initialBlogs[0], likes: 8, user: creator.id })
+    .expect(200)
+
+  assert.strictEqual(response.body.likes, 8)
+  assert.deepStrictEqual(response.body.user, { username: 'hellas', name: 'Arto Hellas', id: creator.id })
+})
+
+test('an update cannot change the creator of a blog', async () => {
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
+  const anotherUser = await User.findOne({ username: 'root' })
+
+  await api
+    .put(`/api/blogs/${id}`)
+    .send({ ...helper.initialBlogs[0], user: anotherUser.id })
+    .expect(200)
+
+  const blog = await Blog.findById(id)
+  assert.strictEqual(blog.user.toString(), creator.id)
+
+  // so the other user still can't delete it
+  await deleteBlog(id, anotherUser).expect(403)
+})
+
 test('updating a blog that does not exist gives 404', async () => {
   const unusedId = new mongoose.Types.ObjectId().toString()
 
