@@ -61,6 +61,34 @@ test('all users are returned, without their password hashes', async () => {
   assert.deepStrictEqual(response.body, [{ username: 'root', name: 'Superuser', id }])
 })
 
+// the same test runs once for each of these users
+const invalidUsers = [
+  { reason: 'without a username', user: { password: 'salainen' }, message: /username.*required/ },
+  { reason: 'with a too short username', user: { username: 'ml', password: 'salainen' }, message: /username.*3/ },
+  { reason: 'without a password', user: { username: 'mluukkai' }, message: /password.*3/ },
+  { reason: 'with a too short password', user: { username: 'mluukkai', password: 'sa' }, message: /password.*3/ },
+  { reason: 'with a username that is taken', user: { username: 'root', password: 'salainen' }, message: /username.*unique/ }
+]
+
+invalidUsers.forEach(({ reason, user, message }) => {
+  test(`a user ${reason} is refused with 400`, async () => {
+    const usersAtStart = await helper.usersInDb()
+
+    const response = await api
+      .post('/api/users')
+      .send({ name: 'Matti Luukkainen', ...user })
+      .expect(400)
+      .expect('Content-Type', /application\/json/)
+
+    assert.match(response.body.error, message)
+    assert.deepStrictEqual(await helper.usersInDb(), usersAtStart)
+  })
+})
+
+test('3 characters are enough for username and password', async () => {
+  await api.post('/api/users').send({ username: 'abc', password: 'xyz' }).expect(201)
+})
+
 after(async () => {
   await mongoose.connection.close()
 })

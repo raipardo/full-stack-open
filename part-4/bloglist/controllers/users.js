@@ -10,6 +10,11 @@ usersRouter.get('/', async (request, response) => {
 usersRouter.post('/', async (request, response) => {
   const { username, name, password } = request.body ?? {}
 
+  // the model only sees the hash, so the password has to be checked here
+  if (typeof password !== 'string' || password.length < 3) {
+    return response.status(400).json({ error: 'password must be at least 3 characters long' })
+  }
+
   // only the hash is saved, never the password itself
   const saltRounds = 10
   const passwordHash = await bcrypt.hash(password, saltRounds)

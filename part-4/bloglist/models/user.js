@@ -1,7 +1,12 @@
 const mongoose = require('mongoose')
 
 const userSchema = mongoose.Schema({
-  username: String,
+  username: {
+    type: String,
+    required: true,
+    minLength: 3,
+    unique: true // not a check by mongoose, the database itself refuses it
+  },
   name: String,
   passwordHash: String,
 })

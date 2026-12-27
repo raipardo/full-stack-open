@@ -26,6 +26,11 @@ const errorHandler = (error, request, response, next) => {
     return response.status(400).json({ error: error.message })
   }
 
+  // the database refuses a username that is already taken
+  if (error.name === 'MongoServerError' && error.code === 11000) {
+    return response.status(400).json({ error: 'username must be unique' })
+  }
+
   next(error)
 }
 
