@@ -8,6 +8,12 @@ const testUser = {
   password: 'sekret'
 }
 
+const otherUser = {
+  username: 'hellas',
+  name: 'Arto Hellas',
+  password: 'sekret'
+}
+
 const testBlog = {
   title: 'On let vs const',
   author: 'Dan Abramov',
@@ -105,6 +111,25 @@ describe('Blog app', () => {
         // the blog is gone from the database too, not only from the page
         const response = await request.get('/api/blogs')
         expect(await response.json()).toEqual([])
+      })
+
+      test('only the user who added the blog sees the remove button', async ({ page, request }) => {
+        const blog = page.locator('.blog')
+        const removeButton = blog.getByRole('button', { name: 'remove' })
+
+        await blog.getByRole('button', { name: 'view' }).click()
+        await expect(removeButton).toBeVisible()
+
+        const created = await request.post('/api/users', { data: otherUser })
+        expect(created.status()).toBe(201)
+        await page.getByRole('button', { name: 'logout' }).click()
+        await loginWith(page, otherUser.username, otherUser.password)
+        await expect(page.getByText('Arto Hellas logged in')).toBeVisible()
+
+        // a closed blog never shows the button, so it has to be open first
+        await blog.getByRole('button', { name: 'view' }).click()
+        await expect(blog).toContainText('Matti Luukkainen')
+        await expect(removeButton).not.toBeVisible()
       })
     })
   })
