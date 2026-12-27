@@ -1,5 +1,7 @@
+const jwt = require('jsonwebtoken')
 const Blog = require('../models/blog')
 const User = require('../models/user')
+const config = require('../utils/config')
 
 // the tests delete all blogs and users, so they must never use the real database
 if (process.env.NODE_ENV !== 'test') {
@@ -36,4 +38,8 @@ const usersInDb = async () => {
   return toJson(users)
 }
 
-module.exports = { initialBlogs, blogsInDb, usersInDb }
+// a token like the one a user gets from the login
+const tokenFor = (user, options = {}) =>
+  jwt.sign({ username: user.username, id: user._id }, config.SECRET, options)
+
+module.exports = { initialBlogs, blogsInDb, usersInDb, tokenFor }

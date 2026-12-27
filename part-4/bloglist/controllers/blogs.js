@@ -1,6 +1,14 @@
+const jwt = require('jsonwebtoken')
 const blogsRouter = require('express').Router()
 const Blog = require('../models/blog')
 const User = require('../models/user')
+const config = require('../utils/config')
+
+// the token comes in a header: Authorization: Bearer eyJhbGci...
+const getTokenFrom = (request) => {
+  const authorization = request.get('authorization')
+  return authorization?.startsWith('Bearer ') ? authorization.replace('Bearer ', '') : null
+}
 
 blogsRouter.get('/', async (request, response) => {
   const blogs = await Blog.find({}).populate('user', { username: 1, name: 1 })
@@ -8,11 +16,12 @@ blogsRouter.get('/', async (request, response) => {
 })
 
 blogsRouter.post('/', async (request, response) => {
-  // for now this is just any user, from 4.19 on it's the one who is logged in
-  const user = await User.findOne({})
+  // verify throws an error if the token is missing, wrong or too old
+  const decodedToken = jwt.verify(getTokenFrom(request), config.SECRET)
+  const user = await User.findById(decodedToken.id)
 
   if (!user) {
-    return response.status(400).json({ error: 'a blog needs a creator, so add a user first' })
+    return response.status(401).json({ error: 'the user of this token does not exist' })
   }
 
   const blog = new Blog({ ...request.body, user: user._id })

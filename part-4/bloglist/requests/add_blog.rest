@@ -1,5 +1,8 @@
+# log in with login.rest first and replace the token with yours (it works for one hour)
+# this file is public on GitHub, so take your token out again before you commit
 POST http://localhost:3003/api/blogs
 Content-Type: application/json
+Authorization: Bearer put-the-token-here
 
 {
   "title": "React patterns",

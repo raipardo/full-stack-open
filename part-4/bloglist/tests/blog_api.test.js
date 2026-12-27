@@ -1,5 +1,6 @@
 const { test, after, beforeEach } = require('node:test')
 const assert = require('node:assert')
+const jwt = require('jsonwebtoken')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
@@ -9,12 +10,21 @@ const helper = require('./test_helper')
 
 const api = supertest(app)
 
+let creator
+
+// adds a blog as the user who is logged in
+const postBlog = (blog) => api
+  .post('/api/blogs')
+  .set('Authorization', `Bearer ${helper.tokenFor(creator)}`)
+  .send(blog)
+
 beforeEach(async () => {
   await Blog.deleteMany({})
   await Blog.insertMany(helper.initialBlogs)
 
   await User.deleteMany({})
   await User.create({ username: 'root', name: 'Superuser', passwordHash: 'not-needed-here' })
+  creator = await User.create({ username: 'hellas', name: 'Arto Hellas', passwordHash: 'not-needed-here' })
 })
 
 test('all blogs are returned as json', async () => {
@@ -46,9 +56,7 @@ test('a valid blog can be added', async () => {
     likes: 2
   }
 
-  const response = await api
-    .post('/api/blogs')
-    .send(newBlog)
+  const response = await postBlog(newBlog)
     .expect(201)
     .expect('Content-Type', /application\/json/)
 
@@ -56,7 +64,6 @@ test('a valid blog can be added', async () => {
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length + 1)
 
   // everything we sent is saved, only the id and the creator are new
-  const [creator] = await helper.usersInDb()
   const savedBlog = blogsAtEnd.find((blog) => blog.title === newBlog.title)
   assert.deepStrictEqual(savedBlog, { ...newBlog, id: savedBlog.id, user: creator.id })
 
@@ -69,14 +76,56 @@ test('a new blog and its creator show each other in both lists', async () => {
   const author = 'Robert C. Martin'
   const url = 'http://blog.cleancoder.com/uncle-bob/2016/05/01/TypeWars.html'
 
-  const { body: { id } } = await api.post('/api/blogs').send({ title, author, url }).expect(201)
+  const { body: { id } } = await postBlog({ title, author, url }).expect(201)
 
   const { body: blogs } = await api.get('/api/blogs').expect(200)
   const { body: users } = await api.get('/api/users').expect(200)
 
   const { user } = blogs.find((blog) => blog.id === id)
-  assert.deepStrictEqual(user, { username: 'root', name: 'Superuser', id: users[0].id })
-  assert.deepStrictEqual(users[0].blogs, [{ title, author, url, id }])
+  assert.deepStrictEqual(user, { username: 'hellas', name: 'Arto Hellas', id: creator.id })
+
+  // only the logged-in user gets the blog, not just the first one
+  const blogsOf = (username) => users.find((user) => user.username === username).blogs
+  assert.deepStrictEqual(blogsOf('hellas'), [{ title, author, url, id }])
+  assert.deepStrictEqual(blogsOf('root'), [])
+})
+
+// the same test runs once for each of these requests
+const refusedRequests = [
+  { reason: 'without a token', headers: () => ({}) },
+  { reason: 'with a made-up token', headers: () => ({ Authorization: 'Bearer made-up' }) },
+  {
+    reason: 'with a token from another secret',
+    headers: () => ({ Authorization: `Bearer ${jwt.sign({ id: creator.id }, 'another secret')}` })
+  },
+  {
+    reason: 'with a token that has expired',
+    headers: () => ({ Authorization: `Bearer ${helper.tokenFor(creator, { expiresIn: -1 })}` })
+  }
+]
+
+refusedRequests.forEach(({ reason, headers }) => {
+  test(`a blog ${reason} is refused with 401`, async () => {
+    const response = await api
+      .post('/api/blogs')
+      .set(headers())
+      .send(helper.initialBlogs[0])
+      .expect(401)
+
+    assert.match(response.body.error, /token/)
+
+    const blogsAtEnd = await helper.blogsInDb()
+    assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+  })
+})
+
+test('the token of a deleted user is refused with 401', async () => {
+  await User.findByIdAndDelete(creator.id)
+
+  await postBlog(helper.initialBlogs[0]).expect(401)
+
+  const blogsAtEnd = await helper.blogsInDb()
+  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
 })
 
 test('a blog without likes gets 0 likes', async () => {
@@ -86,7 +135,7 @@ test('a blog without likes gets 0 likes', async () => {
     url: 'http://blog.cleancoder.com/uncle-bob/2017/05/05/TestDefinitions.html'
   }
 
-  const response = await api.post('/api/blogs').send(newBlog).expect(201)
+  const response = await postBlog(newBlog).expect(201)
   assert.strictEqual(response.body.likes, 0)
 
   const blogsAtEnd = await helper.blogsInDb()
@@ -101,7 +150,7 @@ test('a blog without a title is refused with 400', async () => {
     likes: 1
   }
 
-  await api.post('/api/blogs').send(newBlog).expect(400)
+  await postBlog(newBlog).expect(400)
 
   const blogsAtEnd = await helper.blogsInDb()
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
@@ -114,7 +163,7 @@ test('a blog without a url is refused with 400', async () => {
     likes: 1
   }
 
-  await api.post('/api/blogs').send(newBlog).expect(400)
+  await postBlog(newBlog).expect(400)
 
   const blogsAtEnd = await helper.blogsInDb()
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
