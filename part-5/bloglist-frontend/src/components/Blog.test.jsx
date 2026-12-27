@@ -14,54 +14,60 @@ const blog = {
   user: creator
 }
 
-test('shows all details of the blog', () => {
-  const { container } = render(<Blog blog={blog} user={null} />)
-  const element = container.querySelector('.blog')
+const expectBlogInformation = () => {
+  expect(screen.getByRole('heading')).toHaveTextContent(`${blog.author}: ${blog.title}`)
+  expect(screen.getByRole('link', { name: blog.url })).toHaveAttribute('href', blog.url)
+  expect(screen.getByText('likes 1234')).toBeVisible()
+}
 
-  expect(element).toHaveTextContent(blog.title)
-  expect(element).toHaveTextContent(blog.author)
-  expect(element).toHaveTextContent('likes 1234')
-  expect(element).toHaveTextContent('Added by Matti Luukkainen')
-  expect(screen.getByRole('link')).toHaveAttribute('href', blog.url)
+// the names of all buttons, so a button too many is found as well
+const buttonNames = () =>
+  screen.queryAllByRole('button').map(button => button.textContent)
+
+describe('a user who is not logged in', () => {
+  test('sees the blog information and the likes, but no buttons', () => {
+    render(<Blog blog={blog} user={null} />)
+
+    expectBlogInformation()
+    expect(screen.getByText('Added by Matti Luukkainen')).toBeVisible()
+    expect(buttonNames()).toEqual([])
+  })
+
+  test('sees no buttons on an old blog without a creator', () => {
+    render(<Blog blog={{ ...blog, user: undefined }} user={null} />)
+
+    expectBlogInformation()
+    expect(buttonNames()).toEqual([])
+  })
 })
 
-test('a visitor without a login sees no buttons', () => {
-  render(<Blog blog={blog} user={null} />)
+describe('a logged-in user who is not the creator', () => {
+  test('sees only the like button', () => {
+    render(<Blog blog={blog} user={anotherUser} />)
 
-  expect(screen.getByText(blog.url)).toBeVisible()
-  expect(screen.queryByRole('button')).toBeNull()
+    expectBlogInformation()
+    expect(buttonNames()).toEqual(['like'])
+  })
+
+  test('calls the like function twice when like is clicked twice', async () => {
+    const likeBlog = vi.fn()
+    render(<Blog blog={blog} user={anotherUser} likeBlog={likeBlog} />)
+
+    const user = userEvent.setup()
+    const likeButton = screen.getByRole('button', { name: 'like' })
+    await user.click(likeButton)
+    await user.click(likeButton)
+
+    expect(likeBlog).toHaveBeenCalledTimes(2)
+    expect(likeBlog).toHaveBeenCalledWith(blog)
+  })
 })
 
-test('a visitor sees no buttons on an old blog without a creator', () => {
-  render(<Blog blog={{ ...blog, user: undefined }} user={null} />)
+describe('the creator of the blog', () => {
+  test('sees the remove button too', () => {
+    render(<Blog blog={blog} user={creator} />)
 
-  expect(screen.getByText(blog.url)).toBeVisible()
-  expect(screen.queryByRole('button')).toBeNull()
-})
-
-test('the creator can like and remove the blog', () => {
-  render(<Blog blog={blog} user={creator} />)
-
-  expect(screen.getByRole('button', { name: 'like' })).toBeVisible()
-  expect(screen.getByRole('button', { name: 'remove' })).toBeVisible()
-})
-
-test('another user can like the blog, but not remove it', () => {
-  render(<Blog blog={blog} user={anotherUser} />)
-
-  expect(screen.getByRole('button', { name: 'like' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'remove' })).toBeNull()
-})
-
-test('calls the like function twice when like is clicked twice', async () => {
-  const likeBlog = vi.fn()
-  render(<Blog blog={blog} user={anotherUser} likeBlog={likeBlog} />)
-
-  const user = userEvent.setup()
-  const likeButton = screen.getByRole('button', { name: 'like' })
-  await user.click(likeButton)
-  await user.click(likeButton)
-
-  expect(likeBlog).toHaveBeenCalledTimes(2)
-  expect(likeBlog).toHaveBeenCalledWith(blog)
+    expectBlogInformation()
+    expect(buttonNames()).toEqual(['like', 'remove'])
+  })
 })
