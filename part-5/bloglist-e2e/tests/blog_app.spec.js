@@ -69,9 +69,10 @@ describe('Blog app', () => {
     test('fails with a wrong password', async ({ page }) => {
       await loginWith(page, testUser.username, 'wrong')
 
-      const error = page.locator('.error')
+      const error = page.getByRole('alert')
       await expect(error).toContainText('wrong username or password')
-      await expect(error).toHaveCSS('color', 'rgb(255, 0, 0)')
+      // the dark red of an error in Material UI
+      await expect(error).toHaveCSS('color', 'rgb(95, 33, 32)')
       // the form is still there, so the user can try it again
       await expect(page).toHaveURL('/login')
       await expect(page.getByText('Matti Luukkainen logged in')).not.toBeVisible()
@@ -80,7 +81,7 @@ describe('Blog app', () => {
     test('fails with a wrong username', async ({ page }) => {
       await loginWith(page, 'nobody', testUser.password)
 
-      await expect(page.locator('.error')).toContainText('wrong username or password')
+      await expect(page.getByRole('alert')).toContainText('wrong username or password')
       await expect(page).toHaveURL('/login')
       await expect(page.getByRole('button', { name: 'logout' })).not.toBeVisible()
     })
@@ -119,7 +120,7 @@ describe('Blog app', () => {
       await page.getByLabel('author').fill(testBlog.author)
       await page.getByRole('button', { name: 'create' }).click()
 
-      await expect(page.locator('.error')).toContainText('adding the blog failed')
+      await expect(page.getByRole('alert')).toContainText('adding the blog failed')
       await expect(page).toHaveURL('/create')
       await expect(page.getByLabel('author')).toHaveValue(testBlog.author)
     })

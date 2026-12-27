@@ -1,12 +1,14 @@
+import { Alert } from '@mui/material'
+
 const Notification = ({ notification }) => {
   // null means: draw nothing at all
   if (notification === null) {
     return null
   }
 
-  // the type is 'success' or 'error', the same names as in index.css
+  // the type is 'success' or 'error', the same names as in Material UI
   return (
-    <div className={notification.type}>{notification.message}</div>
+    <Alert severity={notification.type}>{notification.message}</Alert>
   )
 }
 

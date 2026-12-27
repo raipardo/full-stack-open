@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route, Link, Navigate, useMatch, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useMatch, useNavigate } from 'react-router-dom'
 import { Container } from '@mui/material'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
 import BlogList from './components/BlogList'
 import LoginForm from './components/LoginForm'
+import NavBar from './components/NavBar'
 import Notification from './components/Notification'
 import blogService from './services/blogs'
 import loginService from './services/login'
@@ -119,22 +120,9 @@ const App = () => {
   // there is no blog as long as the list is loading, or if the id is wrong
   const blog = match ? blogs.find(b => b.id === match.params.id) : undefined
 
-  const padding = { padding: 5 }
-
   return (
     <Container>
-      <nav>
-        <Link style={padding} to="/">blogs</Link>
-        {user === null && <Link style={padding} to="/login">login</Link>}
-        {user !== null && (
-          <span>
-            <Link style={padding} to="/create">new blog</Link>
-            {user.name} logged in
-            <button onClick={handleLogout}>logout</button>
-          </span>
-        )}
-      </nav>
-
+      <NavBar user={user} handleLogout={handleLogout} />
       <Notification notification={notification} />
 
       <Routes>
