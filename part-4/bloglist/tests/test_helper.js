@@ -22,15 +22,18 @@ const initialBlogs = [
   }
 ]
 
-// asks the database directly, without going through the app
+// what a blog or a user looks like when the app sends it
+const toJson = (documents) => JSON.parse(JSON.stringify(documents))
+
+// these two ask the database directly, without going through the app
 const blogsInDb = async () => {
   const blogs = await Blog.find({})
-  return blogs.map((blog) => blog.toJSON())
+  return toJson(blogs)
 }
 
 const usersInDb = async () => {
   const users = await User.find({})
-  return users.map((user) => user.toJSON())
+  return toJson(users)
 }
 
 module.exports = { initialBlogs, blogsInDb, usersInDb }

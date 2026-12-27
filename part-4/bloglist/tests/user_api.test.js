@@ -58,7 +58,7 @@ test('all users are returned, without their password hashes', async () => {
     .expect('Content-Type', /application\/json/)
 
   const [{ id }] = await helper.usersInDb()
-  assert.deepStrictEqual(response.body, [{ username: 'root', name: 'Superuser', id }])
+  assert.deepStrictEqual(response.body, [{ username: 'root', name: 'Superuser', blogs: [], id }])
 })
 
 // the same test runs once for each of these users

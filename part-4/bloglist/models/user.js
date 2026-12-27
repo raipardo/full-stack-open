@@ -9,6 +9,8 @@ const userSchema = mongoose.Schema({
   },
   name: String,
   passwordHash: String,
+  // the ids of the blogs this user has added
+  blogs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Blog' }],
 })
 
 // how a user looks as JSON: the hash must never leave the server

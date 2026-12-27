@@ -4,6 +4,7 @@ const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
 const Blog = require('../models/blog')
+const User = require('../models/user')
 const helper = require('./test_helper')
 
 const api = supertest(app)
@@ -11,6 +12,9 @@ const api = supertest(app)
 beforeEach(async () => {
   await Blog.deleteMany({})
   await Blog.insertMany(helper.initialBlogs)
+
+  await User.deleteMany({})
+  await User.create({ username: 'root', name: 'Superuser', passwordHash: 'not-needed-here' })
 })
 
 test('all blogs are returned as json', async () => {
@@ -51,12 +55,28 @@ test('a valid blog can be added', async () => {
   const blogsAtEnd = await helper.blogsInDb()
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length + 1)
 
-  // everything we sent is saved, only the id is new
+  // everything we sent is saved, only the id and the creator are new
+  const [creator] = await helper.usersInDb()
   const savedBlog = blogsAtEnd.find((blog) => blog.title === newBlog.title)
-  assert.deepStrictEqual(savedBlog, { ...newBlog, id: savedBlog.id })
+  assert.deepStrictEqual(savedBlog, { ...newBlog, id: savedBlog.id, user: creator.id })
 
   // and the answer is the saved blog, with its id
   assert.deepStrictEqual(response.body, savedBlog)
+})
+
+test('a new blog and its creator show each other in both lists', async () => {
+  const title = 'Type wars'
+  const author = 'Robert C. Martin'
+  const url = 'http://blog.cleancoder.com/uncle-bob/2016/05/01/TypeWars.html'
+
+  const { body: { id } } = await api.post('/api/blogs').send({ title, author, url }).expect(201)
+
+  const { body: blogs } = await api.get('/api/blogs').expect(200)
+  const { body: users } = await api.get('/api/users').expect(200)
+
+  const { user } = blogs.find((blog) => blog.id === id)
+  assert.deepStrictEqual(user, { username: 'root', name: 'Superuser', id: users[0].id })
+  assert.deepStrictEqual(users[0].blogs, [{ title, author, url, id }])
 })
 
 test('a blog without likes gets 0 likes', async () => {
