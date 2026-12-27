@@ -5,16 +5,9 @@ const BlogForm = ({ createBlog }) => {
   const [author, setAuthor] = useState('')
   const [url, setUrl] = useState('')
 
-  const addBlog = async (event) => {
+  const addBlog = (event) => {
     event.preventDefault()
-    const created = await createBlog({ title, author, url })
-
-    // after an error the text stays, so nobody has to type it again
-    if (created) {
-      setTitle('')
-      setAuthor('')
-      setUrl('')
-    }
+    createBlog({ title, author, url })
   }
 
   return (

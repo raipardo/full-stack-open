@@ -1,21 +1,25 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Routes, Route, Link, Navigate, useMatch, useNavigate } from 'react-router-dom'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
 import BlogList from './components/BlogList'
 import LoginForm from './components/LoginForm'
 import Notification from './components/Notification'
-import Togglable from './components/Togglable'
 import blogService from './services/blogs'
 import loginService from './services/login'
 import titleAndAuthor from './utils/titleAndAuthor'
 
+const getSavedUser = () => {
+  const loggedUserJSON = window.localStorage.getItem('loggedBlogappUser')
+  return loggedUserJSON ? JSON.parse(loggedUserJSON) : null
+}
+
 const App = () => {
   const [blogs, setBlogs] = useState([])
   const [loaded, setLoaded] = useState(false)
-  const [user, setUser] = useState(null)
+  // the user is known from the first render on, so a reload stays on the same page
+  const [user, setUser] = useState(getSavedUser)
   const [notification, setNotification] = useState(null)
-  const blogFormRef = useRef()
   const navigate = useNavigate()
   const match = useMatch('/blogs/:id')
 
@@ -26,14 +30,10 @@ const App = () => {
     })
   }, [])
 
+  // the requests always use the token of the current user
   useEffect(() => {
-    const loggedUserJSON = window.localStorage.getItem('loggedBlogappUser')
-    if (loggedUserJSON) {
-      const user = JSON.parse(loggedUserJSON)
-      blogService.setToken(user.token)
-      setUser(user)
-    }
-  }, [])
+    blogService.setToken(user === null ? null : user.token)
+  }, [user])
 
   // take the message away again after 5 seconds
   useEffect(() => {
@@ -54,7 +54,6 @@ const App = () => {
     try {
       const user = await loginService.login(credentials)
       window.localStorage.setItem('loggedBlogappUser', JSON.stringify(user))
-      blogService.setToken(user.token)
       setUser(user)
       setNotification(null)
     } catch (error) {
@@ -67,25 +66,20 @@ const App = () => {
 
   const handleLogout = () => {
     window.localStorage.removeItem('loggedBlogappUser')
-    blogService.setToken(null)
     setUser(null)
     navigate('/')
   }
 
-  // tells the form with true or false if the blog was created
   const addBlog = async (blogObject) => {
     try {
       const newBlog = await blogService.create(blogObject)
       // the backend answers only with the id of the creator, and that is us
       const creator = { id: newBlog.user, username: user.username, name: user.name }
-      setBlogs(blogs.concat({ ...newBlog, user: creator }))
-      blogFormRef.current.hide()
-
+      setBlogs(current => current.concat({ ...newBlog, user: creator }))
+      navigate('/')
       showNotification(`a new blog ${titleAndAuthor(newBlog)} added`, 'success')
-      return true
     } catch (error) {
       showNotification(`adding the blog failed: ${error.response?.data?.error ?? error.message}`, 'error')
-      return false
     }
   }
 
@@ -133,6 +127,7 @@ const App = () => {
         {user === null && <Link style={padding} to="/login">login</Link>}
         {user !== null && (
           <span>
+            <Link style={padding} to="/create">new blog</Link>
             {user.name} logged in
             <button onClick={handleLogout}>logout</button>
           </span>
@@ -145,11 +140,6 @@ const App = () => {
         <Route path="/" element={
           <div>
             <h2>blogs</h2>
-            {user !== null && (
-              <Togglable buttonLabel="create new blog" ref={blogFormRef}>
-                <BlogForm createBlog={addBlog} />
-              </Togglable>
-            )}
             <BlogList blogs={blogs} />
           </div>
         } />
@@ -157,6 +147,9 @@ const App = () => {
           blog
             ? <Blog blog={blog} user={user} likeBlog={likeBlog} removeBlog={removeBlog} />
             : <p>{loaded ? 'blog not found' : 'loading...'}</p>
+        } />
+        <Route path="/create" element={
+          user === null ? <Navigate to="/login" replace /> : <BlogForm createBlog={addBlog} />
         } />
         {/* after the login there is nothing to do here, so go to the blogs */}
         <Route path="/login" element={

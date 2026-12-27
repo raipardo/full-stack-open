@@ -48,6 +48,16 @@ describe('Blog app', () => {
     await expect(page.getByRole('button', { name: 'login' })).toBeVisible()
   })
 
+  test('a visitor without a login cannot open the form for a new blog', async ({ page }) => {
+    await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'new blog' })).toHaveCount(0)
+
+    // typing the address does not help either
+    await page.goto('/create')
+    await expect(page.getByText('log in to application')).toBeVisible()
+    await expect(page).toHaveURL('/login')
+  })
+
   describe('Login', () => {
     test('succeeds with correct credentials', async ({ page }) => {
       await loginWith(page, testUser.username, testUser.password)
@@ -73,6 +83,7 @@ describe('Blog app', () => {
 
     test('a new blog can be created', async ({ page }) => {
       await createBlog(page, testBlog)
+      await expect(page).toHaveURL('/')
 
       // the green message has the title too, so we look only in the list
       const blogs = page.getByRole('listitem')
@@ -82,6 +93,25 @@ describe('Blog app', () => {
       // after a reload the page only shows what the backend has saved
       await page.reload()
       await expect(blogs).toContainText('On let vs const by Dan Abramov')
+    })
+
+    test('the form for a new blog is still there after a reload', async ({ page }) => {
+      await page.getByRole('link', { name: 'new blog' }).click()
+      await expect(page).toHaveURL('/create')
+
+      await page.reload()
+      await expect(page.getByRole('heading', { name: 'create new' })).toBeVisible()
+      await expect(page).toHaveURL('/create')
+    })
+
+    test('after an error the form stays open and keeps its text', async ({ page }) => {
+      await page.getByRole('link', { name: 'new blog' }).click()
+      await page.getByLabel('author:').fill(testBlog.author)
+      await page.getByRole('button', { name: 'create' }).click()
+
+      await expect(page.locator('.error')).toContainText('adding the blog failed')
+      await expect(page).toHaveURL('/create')
+      await expect(page.getByLabel('author:')).toHaveValue(testBlog.author)
     })
 
     test('the blog with the most likes is always first', async ({ page, request }) => {
