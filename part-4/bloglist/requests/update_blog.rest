@@ -1,0 +1,11 @@
+# replace the id with one from get_all_blogs.rest
+# send all fields, because the whole blog is replaced
+PUT http://localhost:3003/api/blogs/put-the-id-here
+Content-Type: application/json
+
+{
+  "title": "React patterns",
+  "author": "Michael Chan",
+  "url": "https://reactpatterns.com/",
+  "likes": 8
+}

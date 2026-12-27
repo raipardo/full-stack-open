@@ -18,4 +18,24 @@ blogsRouter.delete('/:id', async (request, response) => {
   response.status(204).end()
 })
 
+blogsRouter.put('/:id', async (request, response) => {
+  // missing likes count as 0, the same as for a new blog
+  const { title, author, url, likes = 0 } = request.body ?? {}
+
+  const blog = await Blog.findById(request.params.id)
+
+  // someone else may have deleted this blog already
+  if (!blog) {
+    return response.status(404).end()
+  }
+
+  blog.title = title
+  blog.author = author
+  blog.url = url
+  blog.likes = likes
+
+  const updatedBlog = await blog.save()
+  response.json(updatedBlog)
+})
+
 module.exports = blogsRouter

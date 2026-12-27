@@ -136,6 +136,48 @@ test('deleting with a malformatted id gives 400', async () => {
   assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
 })
 
+test('the likes of a blog can be updated', async () => {
+  const blogsAtStart = await helper.blogsInDb()
+  const [blogToUpdate, ...otherBlogs] = blogsAtStart
+  const updatedBlog = { ...blogToUpdate, likes: blogToUpdate.likes + 1 }
+
+  const response = await api
+    .put(`/api/blogs/${blogToUpdate.id}`)
+    .send(updatedBlog)
+    .expect(200)
+    .expect('Content-Type', /application\/json/)
+
+  // the answer is the new version, and only this blog has changed
+  assert.deepStrictEqual(response.body, updatedBlog)
+  assert.deepStrictEqual(await helper.blogsInDb(), [updatedBlog, ...otherBlogs])
+})
+
+test('an update without a title is refused with 400', async () => {
+  const blogsAtStart = await helper.blogsInDb()
+  const { id, url, likes } = blogsAtStart[0]
+
+  await api.put(`/api/blogs/${id}`).send({ url, likes }).expect(400)
+
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
+})
+
+test('an update without likes gives 0 likes', async () => {
+  const [{ id, title, url }] = await helper.blogsInDb()
+
+  const response = await api.put(`/api/blogs/${id}`).send({ title, url }).expect(200)
+
+  assert.strictEqual(response.body.likes, 0)
+})
+
+test('updating a blog that does not exist gives 404', async () => {
+  const unusedId = new mongoose.Types.ObjectId().toString()
+
+  await api
+    .put(`/api/blogs/${unusedId}`)
+    .send(helper.initialBlogs[0])
+    .expect(404)
+})
+
 // without this, the open connection keeps the test run going forever
 after(async () => {
   await mongoose.connection.close()
