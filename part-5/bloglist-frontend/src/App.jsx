@@ -73,7 +73,9 @@ const App = () => {
   const addBlog = async (blogObject) => {
     try {
       const newBlog = await blogService.create(blogObject)
-      setBlogs(blogs.concat(newBlog))
+      // the backend answers only with the id of the creator, and that is us
+      const creator = { id: newBlog.user, username: user.username, name: user.name }
+      setBlogs(blogs.concat({ ...newBlog, user: creator }))
       blogFormRef.current.hide()
 
       const byAuthor = newBlog.author ? ` by ${newBlog.author}` : ''
