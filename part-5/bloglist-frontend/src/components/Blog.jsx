@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const Blog = ({ blog, likeBlog }) => {
+const Blog = ({ blog, likeBlog, removeBlog, isOwn }) => {
   const [visible, setVisible] = useState(false)
 
   const blogStyle = {
@@ -27,6 +27,9 @@ const Blog = ({ blog, likeBlog }) => {
             <button onClick={() => likeBlog(blog)}>like</button>
           </div>
           <div>{blog.user?.name}</div>
+          {isOwn && (
+            <button onClick={() => removeBlog(blog)}>remove</button>
+          )}
         </div>
       )}
     </div>

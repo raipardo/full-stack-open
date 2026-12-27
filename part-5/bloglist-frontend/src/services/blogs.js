@@ -7,17 +7,18 @@ const setToken = (newToken) => {
   token = newToken
 }
 
+// the backend needs the token to know who is logged in
+const withToken = () => ({
+  headers: { Authorization: `Bearer ${token}` }
+})
+
 const getAll = () => {
   const request = axios.get(baseUrl)
   return request.then(response => response.data)
 }
 
 const create = async (newBlog) => {
-  const config = {
-    headers: { Authorization: `Bearer ${token}` }
-  }
-
-  const response = await axios.post(baseUrl, newBlog, config)
+  const response = await axios.post(baseUrl, newBlog, withToken())
   return response.data
 }
 
@@ -26,4 +27,8 @@ const update = async (id, updatedBlog) => {
   return response.data
 }
 
-export default { getAll, create, update, setToken }
+const remove = async (id) => {
+  await axios.delete(`${baseUrl}/${id}`, withToken())
+}
+
+export default { getAll, create, update, remove, setToken }

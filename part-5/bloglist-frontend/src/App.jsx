@@ -6,6 +6,10 @@ import Togglable from './components/Togglable'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
+// the author is not required, so it can be missing
+const titleAndAuthor = (blog) =>
+  blog.author ? `${blog.title} by ${blog.author}` : blog.title
+
 const App = () => {
   const [blogs, setBlogs] = useState([])
   const [username, setUsername] = useState('')
@@ -78,8 +82,7 @@ const App = () => {
       setBlogs(blogs.concat({ ...newBlog, user: creator }))
       blogFormRef.current.hide()
 
-      const byAuthor = newBlog.author ? ` by ${newBlog.author}` : ''
-      showNotification(`a new blog ${newBlog.title}${byAuthor} added`, 'success')
+      showNotification(`a new blog ${titleAndAuthor(newBlog)} added`, 'success')
       return true
     } catch (error) {
       showNotification(`adding the blog failed: ${error.response?.data?.error ?? error.message}`, 'error')
@@ -100,6 +103,20 @@ const App = () => {
       setBlogs(current => current.map(b => b.id === updatedBlog.id ? updatedBlog : b))
     } catch (error) {
       showNotification(`liking the blog failed: ${error.response?.data?.error ?? error.message}`, 'error')
+    }
+  }
+
+  const removeBlog = async (blog) => {
+    if (!window.confirm(`Remove blog ${titleAndAuthor(blog)}`)) {
+      return
+    }
+
+    try {
+      await blogService.remove(blog.id)
+      setBlogs(current => current.filter(b => b.id !== blog.id))
+      showNotification(`removed ${titleAndAuthor(blog)}`, 'success')
+    } catch (error) {
+      showNotification(`removing the blog failed: ${error.response?.data?.error ?? error.message}`, 'error')
     }
   }
 
@@ -152,7 +169,13 @@ const App = () => {
       </Togglable>
 
       {blogsByLikes.map(blog =>
-        <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
+        <Blog
+          key={blog.id}
+          blog={blog}
+          likeBlog={likeBlog}
+          removeBlog={removeBlog}
+          isOwn={blog.user?.username === user.username}
+        />
       )}
     </div>
   )
