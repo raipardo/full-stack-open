@@ -27,6 +27,18 @@ test('all blogs are returned as json', async () => {
   assert.strictEqual(response.body.length, helper.initialBlogs.length)
 })
 
+test('the unique identifier of a blog is named id', async () => {
+  const response = await api.get('/api/blogs')
+
+  // an empty list would pass without checking anything
+  assert.ok(response.body.length > 0)
+
+  response.body.forEach((blog) => {
+    assert.ok(blog.id, 'id is missing')
+    assert.strictEqual(blog._id, undefined)
+  })
+})
+
 // without this, the open connection keeps the test run going forever
 after(async () => {
   await mongoose.connection.close()
