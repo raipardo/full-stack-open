@@ -1,5 +1,5 @@
 const { test, expect, beforeEach, describe } = require('@playwright/test')
-const { loginWith, createBlog } = require('./helper')
+const { loginWith, createBlog, openBlog } = require('./helper')
 
 // only exists in the test database
 const testUser = {
@@ -75,13 +75,13 @@ describe('Blog app', () => {
       await createBlog(page, testBlog)
 
       // the green message has the title too, so we look only in the list
-      const blogs = page.locator('.blog')
+      const blogs = page.getByRole('listitem')
       await expect(blogs).toHaveCount(1)
-      await expect(blogs).toContainText('On let vs const Dan Abramov')
+      await expect(blogs).toContainText('On let vs const by Dan Abramov')
 
       // after a reload the page only shows what the backend has saved
       await page.reload()
-      await expect(blogs).toContainText('On let vs const Dan Abramov')
+      await expect(blogs).toContainText('On let vs const by Dan Abramov')
     })
 
     test('the blog with the most likes is always first', async ({ page, request }) => {
@@ -97,21 +97,21 @@ describe('Blog app', () => {
       }
       await page.reload()
 
-      const blogs = page.locator('.blog')
+      const blogs = page.getByRole('listitem')
       await expect(blogs).toContainText([
         'Canonical string reduction',
         'First class tests',
         'React patterns'
       ])
 
-      // the blog moves when it gets likes, so we find it by its title
-      const blog = blogs.filter({ hasText: 'First class tests' })
-      await blog.getByRole('button', { name: 'view' }).click()
+      await openBlog(page, 'First class tests')
+      const blog = page.locator('.blog')
       await blog.getByRole('button', { name: 'like' }).click()
       await expect(blog).toContainText('likes 3')
       await blog.getByRole('button', { name: 'like' }).click()
       await expect(blog).toContainText('likes 4')
 
+      await page.getByRole('link', { name: 'blogs', exact: true }).click()
       await expect(blogs).toContainText([
         'First class tests',
         'Canonical string reduction',
@@ -129,12 +129,21 @@ describe('Blog app', () => {
 
         await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
         await expect(page).toHaveURL('/')
-        await expect(page.locator('.blog')).toContainText('On let vs const Dan Abramov')
+        await expect(page.getByRole('listitem')).toContainText('On let vs const by Dan Abramov')
+      })
+
+      test('a visitor without a login can open the blog, but not like it', async ({ page }) => {
+        await page.getByRole('button', { name: 'logout' }).click()
+        await openBlog(page, testBlog.title)
+
+        const blog = page.locator('.blog')
+        await expect(blog).toContainText('likes 0')
+        await expect(blog.getByRole('button')).toHaveCount(0)
       })
 
       test('the blog can be liked', async ({ page }) => {
+        await openBlog(page, testBlog.title)
         const blog = page.locator('.blog')
-        await blog.getByRole('button', { name: 'view' }).click()
         await expect(blog).toContainText('likes 0')
 
         await blog.getByRole('button', { name: 'like' }).click()
@@ -142,13 +151,11 @@ describe('Blog app', () => {
 
         // after a reload the page only shows what the backend has saved
         await page.reload()
-        await blog.getByRole('button', { name: 'view' }).click()
         await expect(blog).toContainText('likes 1')
       })
 
       test('the user who added the blog can delete it', async ({ page, request }) => {
-        const blog = page.locator('.blog')
-        await blog.getByRole('button', { name: 'view' }).click()
+        await openBlog(page, testBlog.title)
 
         // without this, Playwright answers every dialog with Cancel
         let question
@@ -156,9 +163,11 @@ describe('Blog app', () => {
           question = dialog.message()
           return dialog.accept()
         })
-        await blog.getByRole('button', { name: 'remove' }).click()
+        await page.getByRole('button', { name: 'remove' }).click()
 
-        await expect(blog).toHaveCount(0)
+        await expect(page.getByText('removed On let vs const by Dan Abramov')).toBeVisible()
+        await expect(page).toHaveURL('/')
+        await expect(page.getByRole('listitem')).toHaveCount(0)
         expect(question).toBe('Remove blog On let vs const by Dan Abramov')
 
         // the blog is gone from the database too, not only from the page
@@ -170,7 +179,7 @@ describe('Blog app', () => {
         const blog = page.locator('.blog')
         const removeButton = blog.getByRole('button', { name: 'remove' })
 
-        await blog.getByRole('button', { name: 'view' }).click()
+        await openBlog(page, testBlog.title)
         await expect(removeButton).toBeVisible()
 
         const created = await request.post('/api/users', { data: otherUser })
@@ -179,9 +188,9 @@ describe('Blog app', () => {
         await loginWith(page, otherUser.username, otherUser.password)
         await expect(page.getByText('Arto Hellas logged in')).toBeVisible()
 
-        // a closed blog never shows the button, so it has to be open first
-        await blog.getByRole('button', { name: 'view' }).click()
-        await expect(blog).toContainText('Matti Luukkainen')
+        // the list never shows the button, so the blog has to be open first
+        await openBlog(page, testBlog.title)
+        await expect(blog).toContainText('Added by Matti Luukkainen')
         await expect(removeButton).not.toBeVisible()
       })
     })

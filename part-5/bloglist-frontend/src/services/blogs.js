@@ -23,7 +23,7 @@ const create = async (newBlog) => {
 }
 
 const update = async (id, updatedBlog) => {
-  const response = await axios.put(`${baseUrl}/${id}`, updatedBlog)
+  const response = await axios.put(`${baseUrl}/${id}`, updatedBlog, withToken())
   return response.data
 }
 

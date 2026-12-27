@@ -1,36 +1,22 @@
-import { useState } from 'react'
-
-const Blog = ({ blog, likeBlog, removeBlog, isOwn }) => {
-  const [visible, setVisible] = useState(false)
-
-  const blogStyle = {
-    paddingTop: 10,
-    paddingLeft: 2,
-    border: 'solid',
-    borderWidth: 1,
-    marginBottom: 5
-  }
+const Blog = ({ blog, user, likeBlog, removeBlog }) => {
+  // a visitor has no user, and an old blog has no creator
+  const isOwn = user !== null && blog.user?.username === user.username
 
   return (
-    <div style={blogStyle} className="blog">
+    <div className="blog">
+      <h3>{blog.author ? `${blog.author}: ${blog.title}` : blog.title}</h3>
       <div>
-        {blog.title} {blog.author}
-        <button onClick={() => setVisible(!visible)}>
-          {visible ? 'hide' : 'view'}
-        </button>
+        <a href={blog.url}>{blog.url}</a>
       </div>
-      {visible && (
-        <div>
-          <div>{blog.url}</div>
-          <div>
-            likes {blog.likes}
-            <button onClick={() => likeBlog(blog)}>like</button>
-          </div>
-          <div>{blog.user?.name}</div>
-          {isOwn && (
-            <button onClick={() => removeBlog(blog)}>remove</button>
-          )}
-        </div>
+      <div>
+        likes {blog.likes}
+        {user !== null && (
+          <button onClick={() => likeBlog(blog)}>like</button>
+        )}
+      </div>
+      {blog.user && <div>Added by {blog.user.name}</div>}
+      {isOwn && (
+        <button onClick={() => removeBlog(blog)}>remove</button>
       )}
     </div>
   )

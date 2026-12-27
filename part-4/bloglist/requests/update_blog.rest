@@ -1,6 +1,9 @@
 # replace the id with one from get_all_blogs.rest
 # send all fields, because the whole blog is replaced
+# log in with login.rest, and replace the token with yours
+# this file is public on GitHub, so take your token out again before you commit
 PUT http://localhost:3003/api/blogs/put-the-id-here
+Authorization: Bearer put-the-token-here
 Content-Type: application/json
 
 {

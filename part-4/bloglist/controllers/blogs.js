@@ -43,7 +43,8 @@ blogsRouter.delete('/:id', userExtractor, async (request, response) => {
   response.status(204).end()
 })
 
-blogsRouter.put('/:id', async (request, response) => {
+// everybody who is logged in can like a blog, not only its creator
+blogsRouter.put('/:id', userExtractor, async (request, response) => {
   // missing likes count as 0, the same as for a new blog
   // a user in the request is ignored, so nobody can take over a blog
   const { title, author, url, likes = 0 } = request.body ?? {}

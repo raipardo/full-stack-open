@@ -13,4 +13,10 @@ const createBlog = async (page, { title, author, url }) => {
   await page.getByRole('button', { name: 'create', exact: true }).click()
 }
 
-module.exports = { loginWith, createBlog }
+// opens the page of one blog from the list
+const openBlog = async (page, title) => {
+  await page.getByRole('link', { name: 'blogs', exact: true }).click()
+  await page.getByRole('link', { name: title }).click()
+}
+
+module.exports = { loginWith, createBlog, openBlog }

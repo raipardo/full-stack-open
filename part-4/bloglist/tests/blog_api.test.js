@@ -23,6 +23,12 @@ const deleteBlog = (id, user = creator) => api
   .delete(`/api/blogs/${id}`)
   .set('Authorization', `Bearer ${helper.tokenFor(user)}`)
 
+// updates a blog as this user
+const updateBlog = (id, blog, user = creator) => api
+  .put(`/api/blogs/${id}`)
+  .set('Authorization', `Bearer ${helper.tokenFor(user)}`)
+  .send(blog)
+
 beforeEach(async () => {
   await Blog.deleteMany({})
   await Blog.insertMany(helper.initialBlogs)
@@ -235,9 +241,7 @@ test('the likes of a blog can be updated', async () => {
   const [blogToUpdate, ...otherBlogs] = blogsAtStart
   const updatedBlog = { ...blogToUpdate, likes: blogToUpdate.likes + 1 }
 
-  const response = await api
-    .put(`/api/blogs/${blogToUpdate.id}`)
-    .send(updatedBlog)
+  const response = await updateBlog(blogToUpdate.id, updatedBlog)
     .expect(200)
     .expect('Content-Type', /application\/json/)
 
@@ -250,7 +254,7 @@ test('an update without a title is refused with 400', async () => {
   const blogsAtStart = await helper.blogsInDb()
   const { id, url, likes } = blogsAtStart[0]
 
-  await api.put(`/api/blogs/${id}`).send({ url, likes }).expect(400)
+  await updateBlog(id, { url, likes }).expect(400)
 
   assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
 })
@@ -258,7 +262,7 @@ test('an update without a title is refused with 400', async () => {
 test('an update without likes gives 0 likes', async () => {
   const [{ id, title, url }] = await helper.blogsInDb()
 
-  const response = await api.put(`/api/blogs/${id}`).send({ title, url }).expect(200)
+  const response = await updateBlog(id, { title, url }).expect(200)
 
   assert.strictEqual(response.body.likes, 0)
 })
@@ -267,9 +271,7 @@ test('an updated blog comes back with the name of its creator', async () => {
   const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
 
   // the like button of the frontend sends the same fields
-  const response = await api
-    .put(`/api/blogs/${id}`)
-    .send({ ...helper.initialBlogs[0], likes: 8, user: creator.id })
+  const response = await updateBlog(id, { ...helper.initialBlogs[0], likes: 8, user: creator.id })
     .expect(200)
 
   assert.strictEqual(response.body.likes, 8)
@@ -280,9 +282,7 @@ test('an update cannot change the creator of a blog', async () => {
   const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
   const anotherUser = await User.findOne({ username: 'root' })
 
-  await api
-    .put(`/api/blogs/${id}`)
-    .send({ ...helper.initialBlogs[0], user: anotherUser.id })
+  await updateBlog(id, { ...helper.initialBlogs[0], user: anotherUser.id })
     .expect(200)
 
   const blog = await Blog.findById(id)
@@ -295,10 +295,31 @@ test('an update cannot change the creator of a blog', async () => {
 test('updating a blog that does not exist gives 404', async () => {
   const unusedId = new mongoose.Types.ObjectId().toString()
 
-  await api
-    .put(`/api/blogs/${unusedId}`)
-    .send(helper.initialBlogs[0])
-    .expect(404)
+  await updateBlog(unusedId, helper.initialBlogs[0]).expect(404)
+})
+
+test('a blog cannot be updated without a token', async () => {
+  const blogsAtStart = await helper.blogsInDb()
+  const [blog] = blogsAtStart
+
+  const response = await api
+    .put(`/api/blogs/${blog.id}`)
+    .send({ ...blog, likes: blog.likes + 1 })
+    .expect(401)
+
+  assert.ok(response.body.error)
+  assert.deepStrictEqual(await helper.blogsInDb(), blogsAtStart)
+})
+
+test('a user can like a blog of another user', async () => {
+  const { body: { id } } = await postBlog(helper.initialBlogs[0]).expect(201)
+  const anotherUser = await User.findOne({ username: 'root' })
+
+  const response = await updateBlog(id, { ...helper.initialBlogs[0], likes: 8 }, anotherUser)
+    .expect(200)
+
+  assert.strictEqual(response.body.likes, 8)
+  assert.strictEqual(response.body.user.username, 'hellas')
 })
 
 // without this, the open connection keeps the test run going forever

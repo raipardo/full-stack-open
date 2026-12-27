@@ -1,28 +1,29 @@
 import { useState, useEffect, useRef } from 'react'
-import { Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Link, Navigate, useMatch, useNavigate } from 'react-router-dom'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
+import BlogList from './components/BlogList'
 import LoginForm from './components/LoginForm'
 import Notification from './components/Notification'
 import Togglable from './components/Togglable'
 import blogService from './services/blogs'
 import loginService from './services/login'
-
-// the author is not required, so it can be missing
-const titleAndAuthor = (blog) =>
-  blog.author ? `${blog.title} by ${blog.author}` : blog.title
+import titleAndAuthor from './utils/titleAndAuthor'
 
 const App = () => {
   const [blogs, setBlogs] = useState([])
+  const [loaded, setLoaded] = useState(false)
   const [user, setUser] = useState(null)
   const [notification, setNotification] = useState(null)
   const blogFormRef = useRef()
   const navigate = useNavigate()
+  const match = useMatch('/blogs/:id')
 
   useEffect(() => {
-    blogService.getAll().then(blogs =>
+    blogService.getAll().then(blogs => {
       setBlogs(blogs)
-    )
+      setLoaded(true)
+    })
   }, [])
 
   useEffect(() => {
@@ -111,6 +112,7 @@ const App = () => {
 
     try {
       await blogService.remove(blog.id)
+      navigate('/')
       setBlogs(current => current.filter(b => b.id !== blog.id))
       showNotification(`removed ${titleAndAuthor(blog)}`, 'success')
     } catch (error) {
@@ -118,8 +120,9 @@ const App = () => {
     }
   }
 
-  // sort changes the list itself, so it gets a copy of the state
-  const blogsByLikes = [...blogs].sort((a, b) => b.likes - a.likes)
+  // the id in the address says which blog to show
+  // there is no blog as long as the list is loading, or if the id is wrong
+  const blog = match ? blogs.find(b => b.id === match.params.id) : undefined
 
   const padding = { padding: 5 }
 
@@ -147,16 +150,13 @@ const App = () => {
                 <BlogForm createBlog={addBlog} />
               </Togglable>
             )}
-            {blogsByLikes.map(blog =>
-              <Blog
-                key={blog.id}
-                blog={blog}
-                likeBlog={likeBlog}
-                removeBlog={removeBlog}
-                isOwn={user !== null && blog.user?.username === user.username}
-              />
-            )}
+            <BlogList blogs={blogs} />
           </div>
+        } />
+        <Route path="/blogs/:id" element={
+          blog
+            ? <Blog blog={blog} user={user} likeBlog={likeBlog} removeBlog={removeBlog} />
+            : <p>{loaded ? 'blog not found' : 'loading...'}</p>
         } />
         {/* after the login there is nothing to do here, so go to the blogs */}
         <Route path="/login" element={
